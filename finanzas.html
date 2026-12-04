@@ -308,6 +308,10 @@ textarea.ctl{height:auto;min-height:104px;padding:9px 11px;line-height:1.45;resi
 .rep-n{font-size:12.5px;color:var(--on-night-muted);max-width:80ch}
 .reg-ac select.ctl{flex:0 1 190px}
 .reg-costo{font-size:14px;font-weight:600;color:var(--sky);overflow-wrap:anywhere}
+/* versión 3.7: informe Nosis adjunto a la cotización */
+.reg-adj{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding-top:2px;font-size:12.5px;color:var(--on-night-muted)}
+.reg-adj span{flex:1 1 260px;overflow-wrap:anywhere}
+.reg-adj b{color:var(--on-night);font-weight:600}
 .interno .lin{color:var(--sky)}
 .stock-g{border:1px solid var(--night-line);border-radius:4px;background:var(--night-2);padding:10px 14px}
 .stock-g summary{cursor:pointer;font-weight:600;font-size:13.5px;color:var(--on-night)}
@@ -372,6 +376,9 @@ body:not(.finanzas) .solo-finanzas{display:none!important}
   .mesa{display:block;padding:0;max-width:none}
   .hoja{border:0;box-shadow:none;border-radius:0}
   .hoja,.hoja *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  /* versión 3.7: mientras el vendedor no pueda descargar el PDF, tampoco puede imprimir la cotización desde el navegador */
+  body.sin-pdf .hoja{display:none!important}
+  body.sin-pdf .mesa::after{content:"La impresión de la cotización está deshabilitada. El PDF lo emite Finanzas.";display:block;padding:48px 24px;font-size:16px;color:#0A1220}
 }
 @media (prefers-reduced-motion:no-preference){.btn,.chip,.seg label{transition:background-color .12s,color .12s,border-color .12s}}
 /* ---------- versión 3: vista con y sin impuestos, pago aparte, ayudas de carga ---------- */
@@ -580,7 +587,7 @@ select.ctl{appearance:auto}
         </div>
         <small id="f-forma"></small></div>
       <p class="nota"><span id="f-topes"></span> Las fechas que caen en sábado, domingo o feriado se corren al día hábil siguiente. El cálculo suma <b id="f-clearing">1 día hábil</b> de acreditación bancaria a cada cheque.</p>
-      <p class="estado" id="f-circuito">El análisis crediticio (Nosis) lo hace Finanzas. La operación queda firme cuando Finanzas la aprueba y la Gerencia Comercial la autoriza: lo ves en «Mis cotizaciones».</p>
+      <p class="estado" id="f-circuito">El análisis crediticio (Nosis) lo hace Finanzas. La operación queda firme cuando Finanzas la aprueba y la Gerencia Comercial la autoriza: lo ves en «Mis cotizaciones».<span id="f-sinpdf" hidden> El PDF para el cliente lo entrega Finanzas.</span></p>
     </section>
   </form>
 
@@ -745,8 +752,9 @@ select.ctl{appearance:auto}
           <div class="campo"><label class="rot" for="p-vigencia">Días hábiles que vale la tasa publicada</label><div class="cifra"><input id="p-vigencia" type="text" inputmode="numeric" value="1"><span class="fin">días</span></div></div>
           <div class="campo"><label class="rot" for="p-cupo">Cupo de las líneas de descuento, para el tablero</label><div class="cifra"><span>$</span><input id="p-cupo" type="text" inputmode="numeric" value="0"></div></div>
           <label class="marca-ok ancho" for="p-exigir"><input type="checkbox" id="p-exigir" checked><span>Exigir que la cotización quede registrada antes de entregar el PDF al vendedor</span></label>
+          <label class="marca-ok ancho" for="p-pdfven"><input type="checkbox" id="p-pdfven"><span>Permitir que el vendedor descargue el PDF de la cotización</span></label>
         </div>
-        <p class="param-n">Plazo, cantidad de cheques y anticipo mínimo son topes: fuera de esos valores el vendedor no puede emitir. Los cheques son siempre del mismo importe. En la cotización las tasas van con dos decimales y los importes, con centavos. Finanzas puede habilitar condiciones especiales para un cliente desde «Cotizaciones emitidas». Si la tasa publicada es más vieja que los días hábiles indicados, los vendedores no pueden emitir hasta que se publique la de hoy. El cupo es un dato interno: no viaja al cotizador.</p>
+        <p class="param-n">Plazo, cantidad de cheques y anticipo mínimo son topes: fuera de esos valores el vendedor no puede emitir. Los cheques son siempre del mismo importe. En la cotización las tasas van con dos decimales y los importes, con centavos. Finanzas puede habilitar condiciones especiales para un cliente desde «Cotizaciones emitidas». Si la tasa publicada es más vieja que los días hábiles indicados, los vendedores no pueden emitir hasta que se publique la de hoy. El cupo es un dato interno: no viaja al cotizador. Mientras «Permitir que el vendedor descargue el PDF» esté sin tildar, el vendedor genera la cotización (queda registrada) y la ve completa en pantalla, pero no puede bajarla ni imprimirla: el PDF se baja solo desde acá, en «Cotizaciones emitidas».</p>
       </details>
 
       <details class="param" id="g-stock">
@@ -780,7 +788,7 @@ select.ctl{appearance:auto}
       <details class="param" id="g-reg">
         <summary>Cotizaciones emitidas</summary>
         <div class="param-pie"><p id="reg-t">Abrí esta sección para ver las cotizaciones registradas.</p>
-          <div class="acc"><button type="button" class="btn sec" id="b-reg-act">Actualizar</button></div></div>
+          <div class="acc"><button type="button" class="btn sec" id="b-reg-act">Actualizar</button><input type="file" id="nosis-arch" accept="application/pdf,.pdf" hidden></div></div>
         <div class="reg" id="reg"></div>
         <div class="reg-mas" id="reg-mas" hidden><p id="reg-mas-t">—</p><button type="button" class="btn sec" id="b-reg-mas">Ver 10 más</button></div>
         <div class="rep" id="rep">
@@ -790,7 +798,7 @@ select.ctl{appearance:auto}
             <div class="campo"><label class="rot" for="rep-hasta">Hasta</label><input class="ctl" id="rep-hasta" type="date"></div>
             <button type="button" class="btn pri" id="b-rep">Descargar Excel</button>
           </div>
-          <p class="rep-n" id="rep-t">Tres hojas: Resumen, Cotizaciones y Cheques. Lleva el costo para la empresa, el Nosis, la autorización comercial y los libradores: es de uso interno y no se comparte con clientes ni vendedores.</p>
+          <p class="rep-n" id="rep-t">Seis hojas: Resumen, Cotizaciones, Costos, Cheques, Flujos y «Cómo se calcula». Lleva todos los costos (lo que cobra el banco, lo que paga el cliente y lo que absorbe la empresa, con su composición) y las fórmulas de la Tasa Compartida, la TEA y el CFT, además del Nosis, la autorización comercial y los libradores. Es de uso interno: no se comparte con clientes ni vendedores.</p>
         </div>
       </details>
 
@@ -1182,7 +1190,7 @@ return {SUG:SUG, FER_SUG:FER_SUG, CLAVES_INT:CLAVES_INT, norm:norm, ivaDe:ivaDe,
 'use strict';
 var $ = function(id){ return document.getElementById(id); };
 var M = window.TCMotor;   /* motor de cálculo: el mismo archivo en la página de Finanzas y en la del vendedor */
-var VERSION = 'Versión 3.6 · 30-11-2026';
+var VERSION = 'Versión 3.7 · 03-12-2026';
 var LS_VEND = 'tc_vendedor_v1';
 var CLAVES_INT = M.CLAVES_INT;
 
@@ -1223,7 +1231,10 @@ var fPctA = function(x){ var v = Math.round(x*1000)/10; return fPct(x, Math.abs(
 
 /* ---------- lo que viene del motor ---------- */
 var FM = M.fechas, masDias = FM.masDias, difDias = FM.difDias, aIso = FM.aIso, deIso = FM.deIso, diaDe = FM.diaDe, isoValida = FM.isoValida, mapaFer = FM.mapaFer, habilesEntre = FM.habilesEntre;
-var norm = M.norm, calcular = M.calcular, liquidaBanco = M.liquidaBanco;
+var calcular = M.calcular, liquidaBanco = M.liquidaBanco;
+/* Versión 3.7 · pdfVendedor: si el vendedor puede descargar el PDF de la cotización. Lo decide Finanzas al publicar; si la publicación no lo dice,
+   no puede: genera la cotización, la ve completa y el PDF se baja solo desde Finanzas. No es parte del cálculo: por eso va acá y no en el motor. */
+var norm = function(p){ var o = M.norm(p); o.pdfVendedor = !!(p && p.pdfVendedor===true); return o; };
 var hoy0 = function(){ var d=new Date(); return new Date(d.getFullYear(),d.getMonth(),d.getDate(),12); };
 
 /* ---------- estado ---------- */
@@ -1260,7 +1271,7 @@ function reemplazaDe(op){
   return n1 && n1===n2 ? base.numero : '';
 }
 function miniPinta(){ $('mini').hidden = !(miniOk && hojaLejos); }
-var SUG = copia(M.SUG, {textos:TEXTOS_SUG});
+var SUG = copia(M.SUG, {textos:TEXTOS_SUG, pdfVendedor:false});
 /* Sólo vale una publicación hecha con este modelo de cálculo (versión 3). */
 function pubOk(){ return !!(A.pub && A.pub.v===3); }
 
@@ -1289,8 +1300,8 @@ function sesionGuardada(){
   return x && typeof x==='object' && /^[a-f0-9]{64}$/.test(String(x.token||'')) && Number(x.vence) > Date.now()+60000 && x.usuario ? x : null;
 }
 /* Todo pedido a n8n es un POST simple (texto con JSON adentro): el navegador no necesita consulta previa al servidor. */
-function llama(ruta, datos){
-  var ctl = ('AbortController' in window) ? new AbortController() : null, reloj = ctl ? setTimeout(function(){ ctl.abort(); }, 25000) : null;
+function llama(ruta, datos, espera){
+  var ctl = ('AbortController' in window) ? new AbortController() : null, reloj = ctl ? setTimeout(function(){ ctl.abort(); }, espera || 25000) : null;
   var cuerpo = copia(datos || {}, S && !(datos && datos.accion==='ingresar') ? {token:S.token} : {});
   return fetch(API+ruta, {method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'}, body:JSON.stringify(cuerpo), signal:ctl ? ctl.signal : undefined})
     .then(function(x){ return x.text(); })
@@ -1408,7 +1419,7 @@ function leerParamsForm(){
     ivaBanco:nDec($('p-ivabanco')), percIvaBanco:nDec($('p-percivabanco')),
     iva:nDec($('p-iva')), iibb:nDec($('p-iibb')), tem:nDec($('p-tem')), debcred:nDec($('p-debcred')), percIIBB:nDec($('p-perciibb')),
     plazoSinVal:pm, plazoMax:pm, cuotasSinVal:cm, cuotasMax:cm,
-    anticipoMin:nDec($('p-anticipomin')), vigencia:nEnt($('p-vigencia')), exigirRegistro:$('p-exigir').checked, tasasDec:DEC, precioIncluye:$('p-incluye').value, cupo:nEnt($('p-cupo')),
+    anticipoMin:nDec($('p-anticipomin')), vigencia:nEnt($('p-vigencia')), exigirRegistro:$('p-exigir').checked, pdfVendedor:$('p-pdfven').checked, tasasDec:DEC, precioIncluye:$('p-incluye').value, cupo:nEnt($('p-cupo')),
     stock:stockForm, unidades:[], feriados:leeFeriados(), textos:listaTxt('p-textos'), legalOk:$('p-legalok').checked};
 }
 function ponerParamsForm(p){
@@ -1417,7 +1428,7 @@ function ponerParamsForm(p){
   $('p-ivabanco').value=fNum(p.ivaBanco); $('p-percivabanco').value=fNum(p.percIvaBanco);
   $('p-iva').value=fNum(p.iva); $('p-iibb').value=fNum(p.iibb); $('p-tem').value=fNum(p.tem); $('p-debcred').value=fNum(p.debcred); $('p-perciibb').value=fNum(p.percIIBB);
   $('p-plazomax').value=p.plazoMax; $('p-cuotasmax').value=p.cuotasMax;
-  $('p-anticipomin').value=fNum(p.anticipoMin); $('p-vigencia').value=p.vigencia; $('p-exigir').checked=!!p.exigirRegistro; $('p-incluye').value=p.precioIncluye; $('p-cupo').value=fInt(p.cupo||0);
+  $('p-anticipomin').value=fNum(p.anticipoMin); $('p-vigencia').value=p.vigencia; $('p-exigir').checked=!!p.exigirRegistro; $('p-pdfven').checked=!!p.pdfVendedor; $('p-incluye').value=p.precioIncluye; $('p-cupo').value=fInt(p.cupo||0);
   stockForm = p.stock.map(function(v){ return copia(v, {}); }); stockMsg = ''; pintaStock();
   $('p-feriados').value=p.feriados.map(function(s){ return fFecha(deIso(s)); }).join('\n');
   $('p-textos').value=(p.textos.length ? p.textos : TEXTOS_SUG).join('\n');
@@ -1617,6 +1628,20 @@ function pintaFin(par, tasa, borr){
   $('fin-pie').textContent = VERSION+'. Publicar guarda la tasa, las unidades habilitadas y todos los valores de este módulo, y deja constancia de fecha y hora.';
 }
 
+/* Versión 3.7 · quién puede bajar el PDF de la cotización. Finanzas, siempre. El vendedor, solo si la publicación vigente lo habilita: si no, «genera»
+   la cotización (queda registrada y la ve completa) y el PDF lo emite Finanzas. */
+function puedePdf(){ return true; }
+/* El botón principal. Sin descarga: «Generar cotización» y, una vez registrada, «Cotización generada» hasta que cambie algún dato. */
+function pintaBoton(r, sinV){
+  var bp = $('b-pdf'), con = puedePdf(), ya = !con && !!r && !!emitidaFija && !!regHechos[r.numero];
+  document.body.classList.toggle('sin-pdf', !con);
+  $('f-sinpdf').hidden = con;
+  bp.disabled = !r || !!r.bloqueado || !!sinV || ya;
+  if (!bp.dataset.ocupado) bp.textContent = con ? 'Descargar PDF' : ya ? 'Cotización generada' : 'Generar cotización';
+  bp.title = !r ? '' : con ? (sinV ? 'La vista sin impuestos es solo para comparar. Volvé a Con impuestos para descargar la cotización.' : r.bloqueado ? 'Corregí los avisos para poder descargar la cotización' : 'Genera la cotización para el cliente, lista para imprimir')
+    : (sinV ? 'La vista sin impuestos es solo para comparar. Volvé a Con impuestos para generar la cotización.' : r.bloqueado ? 'Corregí los avisos para poder generar la cotización'
+      : ya ? 'Esta cotización ya quedó registrada. Si cambiás algún dato, se genera una nueva.' : 'Registra la cotización en el sistema: Finanzas la recibe para revisarla. El PDF para el cliente lo emite Finanzas.');
+}
 function pintar(){
   if (MODO_COM){ pintaComercial(); return; }
   if (emitidaFija && Date.now()-emitidaFija.getTime() >= 24*3600*1000) suelta();
@@ -1640,7 +1665,7 @@ function pintar(){
   if (!par){
     $('f-saldo').textContent = f$(Math.max(0, nEnt($('precio'))-nEnt($('antMonto'))));
     $('sin-tasa-t').textContent = A.listo ? 'Todavía no hay tasa del día publicada' : 'Leyendo la tasa del día…';
-    $('avisos').textContent = ''; $('b-pdf').disabled = true; $('b-cliente').disabled = !enCliente; $('vista').hidden = true; $('f-forma').textContent = ''; $('f-antmin').hidden = true; $('f-topes').textContent = '';
+    $('avisos').textContent = ''; pintaBoton(null, false); $('b-cliente').disabled = !enCliente; $('vista').hidden = true; $('f-forma').textContent = ''; $('f-antmin').hidden = true; $('f-topes').textContent = '';
     pintaChips(null); miniOk = false; miniPinta(); ultimo = null; return;
   }
   var op = leerOp(par), r = calcular(op, par, hoy); r.op=op; r.par=par; r.numero=numero; r.rev=rev;
@@ -1730,9 +1755,7 @@ function pintar(){
     b.appendChild(el('span','', 'Vence el '+fFecha(f.fecha)+' · a '+f.dias+' días'+(f.corrida?' · corrido a día hábil':'')));
     c.appendChild(b); cont.appendChild(c);
   });
-  var frecT = op.frec==='mes' ? 'el mismo día de cada mes' : 'cada '+(op.frec==='15'?15:30)+' días';
-  r.sistema = r.n===1 ? 'Pago único' : 'Cheques de igual importe';
-  r.pagos = r.n===1 ? '1 cheque a '+(r.filas[0]?r.filas[0].dias:0)+' días' : r.n+' cheques, '+frecT;
+  var frecT = sistemaDe(r, op);
   $('o-nch').textContent = r.n===1 ? '1 cheque' : r.n+' cheques de igual importe'+(aparte ? ', por el capital' : '');
   $('o-totch').textContent = f$c(v.totalCheques);
   $('o-neto').textContent = f$c(v.lCostos);
@@ -1787,9 +1810,8 @@ function pintar(){
   $('i-rep-cli').textContent = 'Cliente '+fPct(pcli,1);
   $('i-rep-agn').textContent = 'Empresa '+fPct(1-pcli,1);
 
-  /* botón PDF: la vista sin impuestos no se descarga */
-  var bp = $('b-pdf'); bp.disabled = r.bloqueado || sinV;
-  bp.title = sinV ? 'La vista sin impuestos es solo para comparar. Volvé a Con impuestos para descargar la cotización.' : r.bloqueado ? 'Corregí los avisos para poder descargar la cotización' : 'Genera la cotización para el cliente, lista para imprimir';
+  /* botón principal: la vista sin impuestos no se descarga ni se genera */
+  pintaBoton(r, sinV);
 
   /* resumen fijo */
   miniOk = !r.bloqueado && r.n>0;
@@ -1816,7 +1838,7 @@ function estadoDe(rec){
 /* Lo que se registra de cada cotización emitida: la operación, la unidad del listado, los cheques y los valores con los que se calculó. */
 function armaRegistro(r, emitida){
   var op = r.op, par = r.par, c = function(s,n){ return String(s||'').slice(0,n); }, vh = op.veh ? M.normStock([op.veh])[0] || null : null;
-  return {v:3, pv:36, numero:r.numero, ts:emitida.toISOString(), tsNum:emitida.getTime(), vence:emitida.getTime()+864e5, configId:(abierta && abierta.configId) || (A.pub && (A.pub.id || A.pub.publicada)) || '',
+  return {v:3, pv:37, numero:r.numero, ts:emitida.toISOString(), tsNum:emitida.getTime(), vence:emitida.getTime()+864e5, configId:(abierta && abierta.configId) || (A.pub && (A.pub.id || A.pub.publicada)) || '',
     vendedor:c(op.vendedor,80), cliente:c(op.cliente,120), doc:c(op.doc,20), empresa:c(op.empresa,80), unidad:c(op.unidad,60), detalle:c(op.detalle,120), veh:vh,
     importe:r.P, anticipo:r.A, saldo:r.S, forma:r.forma, modo:op.modo, tipo:'iguales', origen:op.origen,
     terceros:(op.terceros||[]).slice(0,TERCEROS_MAX).map(function(t){ return {n:c(t.n,80), c:c(t.c,11)}; }),
@@ -1830,6 +1852,7 @@ function armaRegistro(r, emitida){
 /* modo: '' en «Mis cotizaciones» del vendedor, 'fin' en el registro de Finanzas, 'com' en el módulo de la Gerencia Comercial. */
 function itemReg(rec, modo, lista){
   var it = el('div','reg-item'), e = estadoDe(rec), cab = el('div','reg-cab'), ch = rec.cheques||[];
+  it.dataset.num = rec.numero||'';
   var sig = (lista||[]).filter(function(x){ return !!x.reemplaza && x.reemplaza===rec.numero; })[0];
   var ant = rec.reemplaza ? (lista||[]).filter(function(x){ return x.numero===rec.reemplaza; })[0] : null;
   cab.appendChild(el('b','',rec.numero||'—'));
@@ -1870,7 +1893,10 @@ function itemReg(rec, modo, lista){
       var bt = el('button','btn sec',b[1]); bt.type='button'; bt.dataset.rev=b[0]; bt.dataset.num=rec.numero; bt.setAttribute('aria-pressed', String(rec.estado===b[0])); ac.appendChild(bt);
     });
     var bh = el('button','btn sec','Condiciones especiales'); bh.type='button'; bh.dataset.habAbre=rec.numero; bh.setAttribute('aria-expanded', String(A.habNum===rec.numero)); ac.appendChild(bh);
+    /* Versión 3.7: el PDF de la cotización lo baja Finanzas (el vendedor, solo si Finanzas se lo habilita). */
+    var bpd = el('button','btn sec','Descargar PDF'); bpd.type='button'; bpd.dataset.pdf=rec.numero; bpd.setAttribute('aria-label','Descargar el PDF de la cotización '+rec.numero); ac.appendChild(bpd);
     it.appendChild(ac);
+    it.appendChild(filaAdj(rec));
     if (A.habNum===rec.numero){
       /* Operaciones especiales (versión 3.6): solo Finanzas, con el Nosis apto y una nota. Valen 24 horas, para el CUIT de esta cotización. */
       var pp = parPublicado() || norm(SUG), fh = el('div','reg-hab'), T = M.ESP_TOPES;
@@ -1900,6 +1926,40 @@ function itemReg(rec, modo, lista){
   return it;
 }
 
+/* Lo que se cargó en el formulario para armar el plan de cheques de una cotización registrada. Desde la versión 3.3 queda guardado; para las
+   anteriores se deduce de las fechas de los cheques, y vale solo si reproduce exactamente esas fechas y esos plazos. */
+function entradasDe(d, par){
+  var ch = d.cheques||[], n = ch.length;
+  if (!n || !par || !(d.tsNum>0)) return null;
+  var hoy = diaDe(new Date(d.tsNum)), d0 = Math.round(Number(ch[0].d)||0), corr = [0,-1,-2,-3,-4,1,2,3,4], k, j;
+  var igual = function(noms){ return noms.length===n && noms.every(function(f,i){ var b = M.plazoCalculo(hoy, f, par); return aIso(b.fecha)===ch[i].f && b.dias===ch[i].d && b.t===ch[i].t; }); };
+  if (d.modo==='uno' || (n===1 && d.modo!=='cuotas')){
+    var pls = d.plazo>0 ? [Math.round(d.plazo)] : corr.map(function(c){ return d0+c; });
+    for (k=0;k<pls.length;k++) if (pls[k]>=1 && igual([masDias(hoy, pls[k])])) return {modo:'uno', plazo:pls[k], exacto:true};
+    return {modo:'uno', plazo:Math.max(1,d0), exacto:false};
+  }
+  var pares = [], hallado = null;
+  if (d.primer>0 && d.frec) pares.push([Math.round(d.primer), String(d.frec)]);
+  else corr.forEach(function(c){ ['30','mes','15'].forEach(function(f){ pares.push([d0+c, f]); }); });
+  for (k=0;k<pares.length;k++){
+    var pr = pares[k][0], fr = pares[k][1], f0, noms = [];
+    if (pr<1) continue;
+    f0 = masDias(hoy, pr);
+    for (j=0;j<n;j++) noms.push(fr==='mes' ? FM.masMeses(f0,j) : masDias(f0,(fr==='15'?15:30)*j));
+    if (!igual(noms)) continue;
+    if (!hallado) hallado = {modo:'cuotas', cuotas:n, primer:pr, frec:fr, exacto:true};
+    /* Dos frecuencias que dan las mismas fechas: no se sabe si el documento original dice «cada 30 días» o «el mismo día de cada mes». */
+    else if (n>1 && hallado.frec!==fr) hallado.exacto = false;
+  }
+  return hallado || {modo:'cuotas', cuotas:n, primer:Math.max(1,d0), frec:'30', exacto:false};
+}
+/* Cómo se describe el plan en la cotización (sistema de pago y pagos). Lo usan la pantalla y el PDF que Finanzas baja del registro. */
+function sistemaDe(r, op){
+  var frecT = op.frec==='mes' ? 'el mismo día de cada mes' : 'cada '+(op.frec==='15'?15:30)+' días';
+  r.sistema = r.n===1 ? 'Pago único' : 'Cheques de igual importe';
+  r.pagos = r.n===1 ? '1 cheque a '+(r.filas[0]?r.filas[0].dias:0)+' días' : r.n+' cheques, '+frecT;
+  return frecT;
+}
 /* --- Finanzas: el registro de cotizaciones y la revisión se guardan en el sistema (n8n) --- */
 function registrar(r, emitida){
   var rec = armaRegistro(r, emitida);
@@ -1915,6 +1975,108 @@ function costoRegistro(rec){
   (rec.cheques||[]).forEach(function(c){ var lb = liquidaBanco(c.n, c.t/365, pr); intB += lb.intB; gas += lb.selB+lb.comB+lb.otrB; });
   var esc = Number(rec.pv)>=36 ? 100 : 1;   /* desde la 3.6 los importes llevan centavos */
   return (rec.bonif||0)/100*intB + (rec.gastosAGN||0)/100*gas - Math.round((rec.margen||0)/100*(rec.saldo||0)*esc)/esc;
+}
+/* --- Versión 3.7 · informe Nosis adjunto. Finanzas sube el PDF que bajó de Nosis (hasta 3 MB) y queda como respaldo de la revisión: el sistema lo
+   archiva y anota en la cotización el nombre, el tamaño, la huella, quién lo cargó y cuándo. Se puede bajar de nuevo o reemplazar (las versiones
+   anteriores no se borran del archivo). Es opcional: aprobar sin adjunto se puede, pero el módulo lo recuerda. Solo lo ve Finanzas. --- */
+var NOSIS_MAX = 3*1024*1024;
+function pesoTxt(b){ b = Number(b)||0; return b>=1048576 ? fNum(Math.round(b/104857.6)/10)+' MB' : Math.max(1,Math.round(b/1024))+' KB'; }
+function aB64(u8){ var s = '', k; for (k=0;k<u8.length;k+=0x8000) s += String.fromCharCode.apply(null, u8.subarray(k, k+0x8000)); return btoa(s); }
+function deB64(t){ var s = atob(String(t||'')), u8 = new Uint8Array(s.length), k; for (k=0;k<s.length;k++) u8[k] = s.charCodeAt(k); return u8; }
+function filaAdj(rec){
+  var a = rec.nosisAdj && typeof rec.nosisAdj==='object' ? rec.nosisAdj : null, f = el('div','reg-adj'), t = el('span','');
+  if (a){
+    var cuando = a.ts ? new Date(a.ts) : null;
+    t.appendChild(document.createTextNode('Informe Nosis adjunto: ')); t.appendChild(el('b','', String(a.n||'informe.pdf')));
+    t.appendChild(document.createTextNode(' · '+pesoTxt(a.b)+(a.por ? ' · lo cargó '+a.por : '')+(cuando && !isNaN(cuando.getTime()) ? ' el '+fFechaHora(cuando) : '')+(Number(a.v)>1 ? ' · versión '+Math.round(Number(a.v)) : '')+'.'));
+    var bb = el('button','btn sec chico','Descargar el informe'); bb.type='button'; bb.dataset.adjBaja=rec.numero; bb.setAttribute('aria-label','Descargar el informe Nosis de '+rec.numero);
+    f.appendChild(t); f.appendChild(bb);
+  } else { t.textContent = 'Informe Nosis: sin archivo adjunto. Adjuntá el PDF que bajaste de Nosis para dejar el respaldo de la revisión.'; f.appendChild(t); }
+  var bs = el('button','btn sec chico', a ? 'Reemplazar' : 'Adjuntar PDF de Nosis'); bs.type='button'; bs.dataset.adjSube=rec.numero; bs.setAttribute('aria-label',(a ? 'Reemplazar' : 'Adjuntar')+' el informe Nosis de '+rec.numero);
+  f.appendChild(bs);
+  return f;
+}
+/* Solo se vuelve a dibujar la fila del adjunto: lo que Finanzas ya escribió en las demás cotizaciones (Nosis y nota) no se pierde. */
+function repintaAdj(rec, ocupado){
+  var v = document.querySelector('#reg .reg-item[data-num="'+rec.numero+'"] .reg-adj'); if (!v) return;
+  if (ocupado){ Array.prototype.forEach.call(v.querySelectorAll('button'), function(b){ b.disabled = true; }); return; }
+  v.replaceWith(filaAdj(rec));
+}
+function adjuntarNosis(num, file){
+  var rec = (A.reg||[]).filter(function(x){ return x.numero===num; })[0]; if (!rec || !file) return;
+  if (!file.size){ toast('Ese archivo está vacío. Elegí el PDF del informe de Nosis.', true); return; }
+  if (file.size>NOSIS_MAX){ toast('El archivo pesa '+pesoTxt(file.size)+' y el máximo es 3 MB. Guardalo más liviano y adjuntalo de nuevo.', true); return; }
+  var lee = new FileReader();
+  lee.onerror = function(){ toast('No se pudo leer el archivo en este equipo. Probá de nuevo.', true); };
+  lee.onload = function(){
+    var u8 = new Uint8Array(lee.result);
+    if (u8.length<5 || String.fromCharCode(u8[0],u8[1],u8[2],u8[3],u8[4])!=='%PDF-'){ toast('Ese archivo no es un PDF. Bajá el informe de Nosis en PDF y adjuntalo de nuevo.', true); return; }
+    repintaAdj(rec, true);
+    toast('Guardando el informe Nosis de la cotización '+num+'…');
+    llama('tc-finanzas', {accion:'nosis_subir', numero:num, nombre:String(file.name||'').slice(0,120), archivo:aB64(u8)}, 60000).then(function(j){
+      if (j.ok!==true || !j.adj){ repintaAdj(rec); if (!caida(j)) toast(sinRed(j) || j.mensaje || 'No se pudo guardar el archivo. Probá de nuevo.', true); return; }
+      rec.nosisAdj = j.adj; repintaAdj(rec);
+      toast('Informe Nosis adjuntado a la cotización '+num+' ('+pesoTxt(j.adj.b)+'). Queda como respaldo de la revisión y se puede bajar desde acá.');
+    });
+  };
+  lee.readAsArrayBuffer(file);
+}
+function bajarNosis(num){
+  var rec = (A.reg||[]).filter(function(x){ return x.numero===num; })[0]; if (!rec) return;
+  repintaAdj(rec, true);
+  toast('Buscando el informe Nosis de la cotización '+num+'…');
+  llama('tc-finanzas', {accion:'nosis_bajar', numero:num}, 60000).then(function(j){
+    repintaAdj(rec);
+    if (j.ok!==true || !j.archivo){ if (!caida(j)) toast(sinRed(j) || j.mensaje || 'No se pudo bajar el archivo. Probá de nuevo.', true); return; }
+    var u8; try{ u8 = deB64(j.archivo); }catch(e){ toast('El archivo llegó dañado. Probá de nuevo.', true); return; }
+    return guardaArchivo(String(j.nombre || 'Nosis_'+num+'.pdf'), new Blob([u8], {type:'application/pdf'})).then(function(){ toast('Informe Nosis de la cotización '+num+' descargado.'); }, function(e){ avisaFallo(e, 'El informe'); });
+  });
+}
+/* --- Versión 3.7 · el PDF de una cotización registrada. Se rearma con los datos del registro y con la publicación de tasa con que se emitió
+   (si no es la vigente, se le pide al sistema), y solo se entrega si reproduce exactamente lo registrado: cada cheque con su fecha, su plazo y
+   su importe, el total, el costo financiero y lo que se paga aparte. Es el mismo documento que salió al emitir. --- */
+function configDe(id){
+  if (pubOk() && A.pub.id===id) return Promise.resolve(A.pub);
+  if (!A.cfgsFin) A.cfgsFin = {};
+  if (A.cfgsFin[id]) return Promise.resolve(A.cfgsFin[id]);
+  return llama('tc-finanzas', {accion:'publicacion', id:id}).then(function(j){
+    if (j.ok===true && j.config && j.config.v===3){ A.cfgsFin[id] = j.config; return j.config; }
+    return {falla: caida(j) ? 'sesion' : (sinRed(j) || j.mensaje || 'No se encontró la publicación de tasa con la que se emitió esa cotización.')};
+  });
+}
+function rDeRegistro(rec, cfg){
+  var par = norm(cfg), usadas = M.normEsp(rec.esp); if (usadas) par = M.conEsp(par, usadas);
+  var ins = entradasDe(rec, par); if (!ins || !ins.exacto) return null;
+  var cent = Number(rec.pv)>=36, emitida = new Date(rec.tsNum), vh = rec.veh && rec.veh.i ? M.normStock([rec.veh])[0] || null : null, uno = ins.modo==='uno';
+  var op = {empresa:vh ? vh.e : (rec.empresa||''), unidad:vh ? (vh.u==='usado' ? 'Vehículos usados' : 'Vehículos 0 km') : (rec.unidad||''), detalle:vh ? M.vehTexto(vh) : (rec.detalle||''), veh:vh,
+    cliente:String(rec.cliente||'').trim(), doc:M.cuitFmt(rec.doc), vendedor:String(rec.vendedor||'').trim(), precio:Number(rec.importe)||0, anticipo:Number(rec.anticipo)||0,
+    modo:ins.modo, plazo:uno ? ins.plazo : acota(Math.round(Number(rec.plazo)||60),1,3650), cuotas:uno ? 1 : ins.cuotas, primer:uno ? acota(Math.round(Number(rec.primer)||30),1,3650) : ins.primer, frec:uno ? '30' : ins.frec,
+    tipo:'iguales', forma:rec.forma==='aparte' ? 'aparte' : 'dentro', origen:rec.origen==='terceros' ? 'terceros' : 'propios', terceros:rec.origen==='terceros' ? (rec.terceros||[]) : [], cent:cent};
+  var r = calcular(op, par, diaDe(emitida)); r.op = op; r.par = par; r.numero = rec.numero; r.rev = -1;
+  sistemaDe(r, op);
+  r.especiales = op.origen==='terceros' && r.n>0 ? ['cheques de terceros'] : []; r.esp = usadas; r.faltan = []; r.alertas = (rec.alertas||[]).slice(0,8);
+  var cerca = function(a,b){ return Math.abs((Number(a)||0)-(Number(b)||0))<=(cent ? 0.006 : 1); }, ch = rec.cheques||[];
+  var calza = r.valido && r.n>0 && r.filas.length===ch.length && cerca(r.totalCheques, rec.total) && cerca(r.pagoAparte, rec.pagoAparte) && cerca(r.S, rec.saldo) && cerca(r.P, rec.importe) && cerca(r.A, rec.anticipo)
+    && cerca(r.costoCliente, rec.costoCliente) && r.filas.every(function(f,i){ var c = ch[i]||{}; return aIso(f.fecha)===c.f && f.dias===c.d && cerca(f.cheque, c.n); });
+  return calza ? {r:r, emitida:emitida} : null;
+}
+function pdfRegistro(num){
+  var rec = (A.reg||[]).filter(function(x){ return x.numero===num; })[0]; if (!rec) return;
+  if (!window.jspdf){ toast('No se pudo cargar el generador de PDF. Recargá la página y probá de nuevo.', true); return; }
+  if (!rec.configId || !(rec.tsNum>0)){ toast('La cotización '+num+' no tiene registrada la publicación de tasa con que se emitió: no se puede rearmar su PDF.', true); return; }
+  var boton = function(){ return document.querySelector('#reg button[data-pdf="'+num+'"]'); }, b0 = boton(); if (b0) b0.disabled = true;
+  configDe(rec.configId).then(function(cfg){
+    var b1 = boton(); if (b1) b1.disabled = false;
+    if (!cfg || cfg.v!==3){ if (!cfg || cfg.falla!=='sesion') toast((cfg && cfg.falla) || 'No se encontró la publicación de tasa con la que se emitió esa cotización.', true); return; }
+    var x = rDeRegistro(rec, cfg), out;
+    if (!x){ toast('No se pudo rearmar el documento original de la cotización '+num+': lo calculado no coincide con lo registrado. Avisá a quien mantiene el sistema.', true); return; }
+    var e = estadoDe(rec), f = rec.comFecha ? new Date(rec.comFecha) : null;
+    x.r.sello = e==='autorizada' ? 'Operación aprobada por Grupo AGN'+(f && !isNaN(f.getTime()) ? ' el '+fFechaHora(f) : '') : '';
+    try{ out = generarPDF(x.r, x.emitida); }catch(err){ toast('No se pudo armar el PDF de la cotización '+num+'.', true); return; }
+    return guardaArchivo(out.nombre, out.blob).then(function(){
+      toast('PDF de la cotización '+num+' descargado. '+(e==='autorizada' ? 'Lleva la marca de aprobación.' : 'Atención: figura como «'+ETIQ[e].t+'». Es copia del documento emitido, sin la marca de aprobación.'), e!=='autorizada' && e!=='aprobada' && e!=='pendiente');
+    }, function(er){ avisaFallo(er, 'La cotización'); });
+  });
 }
 /* Versión 3.4: el registro muestra de a 10. Arriba las pendientes de validación y después las más recientes.
    El orden se fija al leer el registro: al aprobar u observar, la cotización no salta de lugar hasta «Actualizar». */
@@ -1960,7 +2122,8 @@ function revisar(num, estado){
     rec.estado = estado; rec.nota = nota; rec.nosisFin = nosis; rec.revisadaPor = j.revisadaPor || (S && S.usuario) || ''; rec.revisada = new Date().toISOString();
     rec.com = ''; rec.comNota = ''; rec.comPor = ''; rec.comFecha = ''; rec.hab = null;
     pintaRegistro();
-    toast('Cotización '+num+': '+(estado==='aprobada' ? 'aprobada por Finanzas. Ahora la tiene que autorizar la Gerencia Comercial.' : estado==='observada' ? 'observada.' : 'rechazada.'));
+    toast('Cotización '+num+': '+(estado==='aprobada' ? 'aprobada por Finanzas. Ahora la tiene que autorizar la Gerencia Comercial.' : estado==='observada' ? 'observada.' : 'rechazada.')
+      +(estado!=='observada' && !rec.nosisAdj ? ' Falta adjuntar el informe Nosis: es el respaldo de esta decisión.' : ''));
   });
 }
 /* Operaciones especiales (versión 3.6). Finanzas habilita, para el cliente de una cotización y por 24 horas, otros topes de plazo, de cheques y de
@@ -2195,14 +2358,14 @@ function usuAvisoDe(lista){
 /* --- Finanzas 3.4: reporte en Excel por período. Se arma acá, sin librerías externas: un .xlsx es un ZIP con hojas en XML. ---
    Tres hojas: Resumen (indicadores y aperturas), Cotizaciones (una fila por cotización) y Cheques (una fila por cheque).
    «Operaciones» = cotizaciones del período que no fueron reemplazadas por otra del mismo período: cada recotización cuenta una sola vez. */
-var XL = {txt:0, cab:1, $:2, pct:3, fh:4, f:5, tit:6, neg:7, $n:8, pctn:9, nota:10, sec:11, ent:12, entn:13, alerta:14, mes:15, sub:16};
+var XL = {txt:0, cab:1, $:2, pct:3, fh:4, f:5, tit:6, neg:7, $n:8, pctn:9, nota:10, sec:11, ent:12, entn:13, alerta:14, mes:15, sub:16, par:17, parn:18};
 var XL_ESTILOS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
   +'<numFmts count="5"><numFmt numFmtId="164" formatCode="#,##0.00"/><numFmt numFmtId="165" formatCode="0.00%"/><numFmt numFmtId="166" formatCode="dd/mm/yyyy hh:mm"/><numFmt numFmtId="167" formatCode="dd/mm/yyyy"/><numFmt numFmtId="168" formatCode="mmmm yyyy"/></numFmts>'
   +'<fonts count="7"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="14"/><color rgb="FF060B14"/><name val="Arial"/></font>'
   +'<font><b/><sz val="10"/><name val="Arial"/></font><font><i/><sz val="9"/><color rgb="FF5B6B7D"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FF1458C8"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFB42318"/><name val="Arial"/></font></fonts>'
   +'<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1458C8"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDEFFB"/><bgColor indexed="64"/></patternFill></fill></fills>'
   +'<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top style="thin"><color rgb="FF93A7BD"/></top><bottom/><diagonal/></border></borders>'
-  +'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="17">'
+  +'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="19">'
   +'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
   +'<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>'
   +'<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
@@ -2220,17 +2383,22 @@ var XL_ESTILOS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styl
   +'<xf numFmtId="0" fontId="6" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
   +'<xf numFmtId="168" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
   +'<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+  +'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>'
+  +'<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>'
   +'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
 function xlCol(i){ var s = ''; i++; while (i>0){ var m = (i-1)%26; s = String.fromCharCode(65+m)+s; i = Math.floor((i-1)/26); } return s; }
 function xlEsc(t){ return String(t).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 /* Fecha y hora de Argentina (la del equipo) como número de serie de Excel; una fecha AAAA-MM-DD, sin hora. */
 function xlSerie(ms){ return 25569 + (ms - new Date(ms).getTimezoneOffset()*60000)/864e5; }
 function xlDia(iso){ var p = String(iso||'').split('-'); return p.length===3 ? 25569 + Date.UTC(+p[0], +p[1]-1, +p[2])/864e5 : ''; }
-/* filas: listas de celdas; cada celda es un valor o {v, s} con el estilo de XL. o: {anchos, congelar, filtro, sinGrilla, apaisado, ajustar (al imprimir, todo el ancho en una hoja)} */
+/* filas: listas de celdas; cada celda es un valor, {v, s} con el estilo de XL o, desde la versión 3.7, {f, v, s}: una fórmula de Excel (sin el signo igual,
+   con los nombres de función en inglés, como los guarda el archivo) y el valor ya calculado, para los programas que no recalculan al abrir.
+   o: {anchos, congelar (true o cantidad de filas fijas), filtro, cab (fila del encabezado, 1 si no se indica), sinGrilla, apaisado, ajustar (al imprimir, todo el ancho en una hoja)} */
 function xlHoja(filas, o){
   var x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">';
   if (o.ajustar) x += '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>';
-  x += '<sheetViews><sheetView workbookViewId="0"'+(o.sinGrilla ? ' showGridLines="0"' : '')+'>'+(o.congelar ? '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>' : '')+'</sheetView></sheetViews>';
+  var fijas = o.congelar===true ? 1 : (Number(o.congelar)||0), cabF = Number(o.cab)||1;
+  x += '<sheetViews><sheetView workbookViewId="0"'+(o.sinGrilla ? ' showGridLines="0"' : '')+'>'+(fijas ? '<pane ySplit="'+fijas+'" topLeftCell="A'+(fijas+1)+'" activePane="bottomLeft" state="frozen"/>' : '')+'</sheetView></sheetViews>';
   x += '<sheetFormatPr defaultRowHeight="13.5"/>';
   if (o.anchos) x += '<cols>'+o.anchos.map(function(w,i){ return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>'; }).join('')+'</cols>';
   x += '<sheetData>';
@@ -2240,6 +2408,11 @@ function xlHoja(filas, o){
       var v = c, st = 0;
       if (c && typeof c==='object'){ v = c.v; st = c.s||0; }
       var ref = xlCol(j)+(i+1), sa = st ? ' s="'+st+'"' : '';
+      if (c && typeof c==='object' && typeof c.f==='string' && c.f){
+        var vacio = v===null || v===undefined || v==='' || (typeof v==='number' && !isFinite(v));
+        x += '<c r="'+ref+'"'+sa+(typeof v==='string' && !vacio ? ' t="str"' : '')+'><f>'+xlEsc(c.f)+'</f>'+(vacio ? '' : '<v>'+(typeof v==='number' ? v : xlEsc(v))+'</v>')+'</c>';
+        return;
+      }
       if (v===null || v===undefined || v==='' || (typeof v==='number' && !isFinite(v))){ if (st) x += '<c r="'+ref+'"'+sa+'/>'; return; }
       if (typeof v==='number') x += '<c r="'+ref+'"'+sa+'><v>'+v+'</v></c>';
       else x += '<c r="'+ref+'"'+sa+' t="inlineStr"><is><t xml:space="preserve">'+xlEsc(v)+'</t></is></c>';
@@ -2247,7 +2420,7 @@ function xlHoja(filas, o){
     x += '</row>';
   });
   x += '</sheetData>';
-  if (o.filtro && filas.length) x += '<autoFilter ref="A1:'+xlCol(filas[0].length-1)+filas.length+'"/>';
+  if (o.filtro && filas.length>=cabF) x += '<autoFilter ref="A'+cabF+':'+xlCol(filas[cabF-1].length-1)+filas.length+'"/>';
   x += '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>';
   if (o.apaisado) x += '<pageSetup paperSize="9" orientation="landscape"'+(o.ajustar ? ' fitToWidth="1" fitToHeight="0"' : '')+'/>';
   return x+'</worksheet>';
@@ -2274,7 +2447,7 @@ function xlZip(archivos){
 function xlLibro(hojas, titulo){
   var ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"', cab = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
   var nombres = '';
-  hojas.forEach(function(h,i){ if (h.filtro && h.filas.length) nombres += '<definedName name="_xlnm._FilterDatabase" localSheetId="'+i+'" hidden="1">\''+xlEsc(h.nombre)+'\'!$A$1:$'+xlCol(h.filas[0].length-1)+'$'+h.filas.length+'</definedName>'; });
+  hojas.forEach(function(h,i){ var cf = Number(h.cab)||1; if (h.filtro && h.filas.length>=cf) nombres += '<definedName name="_xlnm._FilterDatabase" localSheetId="'+i+'" hidden="1">\''+xlEsc(h.nombre)+'\'!$A$'+cf+':$'+xlCol(h.filas[cf-1].length-1)+'$'+h.filas.length+'</definedName>'; });
   var arch = [
     {n:'[Content_Types].xml', d:cab+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
       +'<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
@@ -2290,11 +2463,35 @@ function xlLibro(hojas, titulo){
   hojas.forEach(function(h,i){ arch.push({n:'xl/worksheets/sheet'+(i+1)+'.xml', d:xlHoja(h.filas, h)}); });
   return xlZip(arch);
 }
+/* Versión 3.7 · todos los costos de una cotización registrada. Se recalculan con el motor a partir de sus cheques y de los valores con que se emitió
+   (tasa, bonificaciones, gastos del banco e impuestos), igual que lo hace el sistema al registrarla. «igual» dice si el recálculo reproduce, al
+   centavo, los cheques, el total y el costo financiero registrados. El IVA y la percepción del banco no quedan guardados con la cotización: se
+   toman los cargados hoy en el módulo (son crédito fiscal, no costo). */
+function costosDe(x){
+  var cent = Number(x.pv)>=36, ch = x.cheques||[], ia = A.int||{}, forma = x.forma==='aparte' ? 'aparte' : 'dentro', pl = null;
+  var par = norm({tna:x.tna, bonif:x.bonif, gastosAGN:x.gastosAGN, sellos:x.sellos, comision:x.comision, otros:x.otros, metodo:x.metodo, iibb:x.iibb, tem:x.tem, debcred:x.debcred, iva:x.ivaPct, margen:x.margen,
+    percIIBB:0, ivaBanco:ia.ivaBanco, percIvaBanco:ia.percIvaBanco});
+  var base = ch.map(function(c){ var f = deIso(c.f); return {fecha:f, nominal:f, corrida:false, dias:Number(c.d)||0, acred:null, t:Number(c.t)||0, tau:(Number(c.t)||0)/365}; });
+  try{ pl = ch.length ? M.planEn(Number(x.saldo)||0, base, par, {tipo:x.tipo==='capital' ? 'capital' : 'iguales', forma:forma, iva:par.iva/100}, cent) : null; }catch(e){ pl = null; }
+  var cerca = function(a,b){ return Math.abs((Number(a)||0)-(Number(b)||0))<=(cent ? 0.006 : 1); };
+  var igual = !!pl && pl.n===ch.length && pl.filas.every(function(f,i){ return cerca(f.cheque, ch[i].n) && cerca(f.capital, ch[i].k); })
+    && cerca(pl.totalCheques, x.total) && cerca(pl.pagoAparte, x.pagoAparte) && cerca(pl.costo, x.costoCliente) && cerca(pl.neto, x.facturaNeto) && cerca(pl.iva+pl.perc, x.iva);
+  return {plan:pl, igual:igual, forma:forma};
+}
+/* El costo del banco de un cheque y su reparto, con las mismas cuentas que las fórmulas de la hoja Cheques. */
+function costoCheque(x, c){
+  var n = Number(c.n)||0, t = Number(c.t)||0, i = (Number(x.tna)||0)/100*t/365, ib = x.metodo==='vencida' ? n*i/(1+i) : n*i;
+  var sb = n*(Number(x.sellos)||0)/100*t/365, cb = n*((Number(x.comision)||0)+(Number(x.otros)||0))/100, bT = (Number(x.bonif)||0)/100, bG = (Number(x.gastosAGN)||0)/100;
+  return {ib:ib, sb:sb, cb:cb, kb:ib+sb+cb, pc:ib*(1-bT)+(sb+cb)*(1-bG), pe:ib*bT+(sb+cb)*bG, ic:ib*(1-bT)};
+}
 /* El contenido del reporte. lista: las cotizaciones que devolvió el sistema para el período. */
 function reporteExcel(lista, ini, fin, truncado){
   var L = lista.slice().sort(function(a,b){ return (a.tsNum||0)-(b.tsNum||0); }), reemp = {}, costo = {};
-  L.forEach(function(x){ if (x.reemplaza) reemp[x.reemplaza] = x.numero; costo[x.numero] = Math.round(costoRegistro(x)); });
+  L.forEach(function(x){ if (x.reemplaza) reemp[x.reemplaza] = x.numero; costo[x.numero] = costoRegistro(x); });
   var vig = function(x){ return !reemp[x.numero]; }, est = function(x){ return estadoDe(x); };
+  /* Versión 3.7: los costos completos de cada cotización (CD) y de cada cheque (CQ). */
+  var CD = {}, CQ = {}, suma = function(a, k){ return a.reduce(function(s, o){ return s+(Number(o[k])||0); }, 0); };
+  L.forEach(function(x){ CD[x.numero] = costosDe(x); CQ[x.numero] = (x.cheques||[]).map(function(c){ return costoCheque(x, c); }); });
   /* apr: aprobadas por Finanzas, con o sin la decisión de la Gerencia Comercial. aut: además autorizadas por la Gerencia Comercial. */
   var ops = L.filter(vig), apr = ops.filter(function(x){ return x.estado==='aprobada'; }), aut = ops.filter(function(x){ return est(x)==='autorizada'; });
   var pc = function(v){ return {v:(Number(v)||0)/100, s:XL.pct}; }, $c = function(v){ return {v:Math.round((Number(v)||0)*100)/100, s:XL.$}; };
@@ -2316,6 +2513,33 @@ function reporteExcel(lista, ini, fin, truncado){
   r.push(['Costo para la empresa / importe total', cociente(TL.ce,TL.imp), cociente(TO.ce,TO.imp), cociente(TA.ce,TA.imp), cociente(TU.ce,TU.imp)]);
   r.push(['Costo financiero del cliente / saldo', cociente(TL.cc,TL.sal), cociente(TO.cc,TO.sal), cociente(TA.cc,TA.sal), cociente(TU.cc,TU.sal)]);
   r.push([{v:'Operaciones: las cotizaciones que no fueron reemplazadas por otra del período (cada recotización cuenta una sola vez, en su última versión). Aprobadas por Finanzas: con o sin la decisión de la Gerencia Comercial. Autorizadas: aprobadas por Finanzas y autorizadas por la Gerencia Comercial. Estado a la hora de generar el reporte.', s:XL.nota}]);
+  /* Versión 3.7 · composición del costo financiero: lo que cobra el banco, quién lo paga y cómo se arma la factura de intereses. */
+  var tot2 = function(l){
+    var t = {ib:0, sb:0, cb:0, pc:0, pe:0, mg:0, ce:0, fi:0, fg:0, fd:0, fm:0, fb:0, ft:0, fn:0, fv:0, cc:0, sin:0};
+    l.forEach(function(x){
+      var q = CQ[x.numero], pl = CD[x.numero].plan;
+      t.ib += suma(q,'ib'); t.sb += suma(q,'sb'); t.cb += suma(q,'cb'); t.pc += suma(q,'pc'); t.pe += suma(q,'pe'); t.ce += costo[x.numero]; t.mg += suma(q,'pe')-costo[x.numero]; t.cc += x.costoCliente||0;
+      if (pl){ t.fi += pl.interes; t.fg += pl.gastos; t.fd += pl.debcred; t.fm += pl.margen; t.fb += pl.iibb; t.ft += pl.tem; t.fn += pl.neto; t.fv += pl.iva+pl.perc; } else t.sin++;
+    });
+    return t;
+  };
+  var KL = tot2(L), KO = tot2(ops), KA = tot2(apr), KU = tot2(aut);
+  blanco();
+  r.push([{v:'Composición del costo financiero', s:XL.sec}]);
+  cab(['', 'Todas las cotizaciones', 'Operaciones', 'Aprobadas por Finanzas', 'Autorizadas por Comercial']);
+  var fila2 = function(t, k, fuerte){ r.push([fuerte ? {v:t, s:XL.neg} : t, {v:KL[k], s:fuerte ? XL.$n : XL.$}, {v:KO[k], s:fuerte ? XL.$n : XL.$}, {v:KA[k], s:fuerte ? XL.$n : XL.$}, {v:KU[k], s:fuerte ? XL.$n : XL.$}]); };
+  r.push([{v:'Lo que cobra el banco por descontar los cheques', s:XL.sub}]);
+  fila2('   Interés del banco, a la tasa del día', 'ib'); fila2('   Sellos', 'sb'); fila2('   Comisión y otros gastos', 'cb');
+  r.push([{v:'Costo del banco', s:XL.neg}, {v:KL.ib+KL.sb+KL.cb, s:XL.$n}, {v:KO.ib+KO.sb+KO.cb, s:XL.$n}, {v:KA.ib+KA.sb+KA.cb, s:XL.$n}, {v:KU.ib+KU.sb+KU.cb, s:XL.$n}]);
+  r.push([{v:'Quién paga el costo del banco', s:XL.sub}]);
+  fila2('   Parte que paga el cliente, dentro de la factura de intereses', 'pc'); fila2('   Parte que absorbe la empresa', 'pe'); fila2('   Menos: margen adicional cobrado al cliente', 'mg');
+  fila2('Costo para la empresa: lo que absorbe, menos el margen', 'ce', true);
+  r.push([{v:'Factura de intereses al cliente', s:XL.sub}]);
+  fila2('   Interés a la tasa del cliente', 'fi'); fila2('   Gastos del banco trasladados', 'fg'); fila2('   Débitos y créditos', 'fd'); fila2('   Margen adicional', 'fm'); fila2('   Ingresos Brutos', 'fb'); fila2('   TEM', 'ft');
+  fila2('Neto de la factura de intereses', 'fn', true); fila2('   IVA y percepciones', 'fv');
+  fila2('Costo financiero total del cliente: neto más IVA y percepciones', 'cc', true);
+  r.push([{v:'El detalle por cotización está en la hoja Costos y el de cada cheque, en la hoja Cheques: ahí cada importe que depende de otro es una fórmula. La hoja «Cómo se calcula» explica cada cuenta, incluidas la TEA y el CFT.'
+    +(KL.sin ? ' Atención: '+KL.sin+(KL.sin===1 ? ' cotización no se pudo recalcular' : ' cotizaciones no se pudieron recalcular')+' con los valores registrados y no suma en la factura de intereses: está marcada en la hoja Costos.' : ''), s:XL.nota}]);
   blanco();
   r.push([{v:'Operaciones por estado', s:XL.sec}]);
   cab(['Estado', 'Operaciones', 'Saldo financiado', 'Costo financiero del cliente', 'Costo para la empresa']);
@@ -2347,31 +2571,122 @@ function reporteExcel(lista, ini, fin, truncado){
 
   var c1 = ['Emitida','Vence','Número','Estado','Vendedor','Usuario','Cliente','CUIT','Empresa','Unidad de negocio','Unidad','Serie o dominio','Importe total','Anticipo','Saldo','Costo financiero','Cheques','Total cheques','Pago aparte',
     'Costo financiero del cliente','Plazo máximo (días)','Origen de los cheques','Libradores','Tasa del día (TNA)','Bonificación de tasa','Bonificación de gastos','TEA','CFTEA','Costo para la empresa','Costo empresa / importe','Alertas',
-    'Nosis','Nota de Finanzas','Revisada por','Revisada','Autorización comercial','Autorizó','Fecha de la autorización','Nota de la Gerencia Comercial','Reemplaza a','Reemplazada por','Condiciones especiales'];
+    'Nosis','Nota de Finanzas','Revisada por','Revisada','Autorización comercial','Autorizó','Fecha de la autorización','Nota de la Gerencia Comercial','Reemplaza a','Reemplazada por','Condiciones especiales',
+    'Informe Nosis adjunto','Adjuntó el informe','Fecha del adjunto'];
   var h2 = [c1.map(function(t){ return {v:t, s:XL.cab}; })];
   L.forEach(function(x){
     var ch = x.cheques||[], rev = x.revisada ? Date.parse(x.revisada) : 0, cf = x.comFecha ? Date.parse(x.comFecha) : 0, vh = x.veh||{};
+    var adj = x.nosisAdj && typeof x.nosisAdj==='object' ? x.nosisAdj : null, adjF = adj && adj.ts ? Date.parse(adj.ts) : 0;
     h2.push([{v:x.tsNum ? xlSerie(x.tsNum) : '', s:XL.fh}, {v:x.vence ? xlSerie(x.vence) : '', s:XL.fh}, x.numero, ETIQ[est(x)].t, x.vendedor, x.usuario, x.cliente, x.doc, x.empresa, x.unidad, x.detalle, vh.s || '',
       $c(x.importe), $c(x.anticipo), $c(x.saldo), x.forma==='aparte' ? 'Aparte' : 'Dentro de los cheques', {v:ch.length, s:XL.ent}, $c(x.total), $c(x.pagoAparte), $c(x.costoCliente),
       {v:ch.reduce(function(m,c){ return Math.max(m,c.d||0); },0), s:XL.ent}, x.origen==='terceros' ? 'De terceros' : 'Propios del cliente', (x.terceros||[]).map(function(t){ return (t.n||'')+' (CUIT '+(t.c||'')+')'; }).join(' | '),
-      pc(x.tna), pc(x.bonif), pc(x.gastosAGN), pc(x.tea), pc(x.cft), $c(costo[x.numero]), x.importe>0 ? {v:costo[x.numero]/x.importe, s:XL.pct} : '',
+      pc(x.tna), pc(x.bonif), pc(x.gastosAGN), pc(x.tea), pc(x.cft), {v:costo[x.numero], s:XL.$}, x.importe>0 ? {v:costo[x.numero]/x.importe, s:XL.pct} : '',
       (x.alertas||[]).join(' | '), x.nosisFin==='apto' ? 'Apto' : x.nosisFin==='no' ? 'No apto' : (x.revisadaPor ? 'Sin verificar' : ''), x.nota, x.revisadaPor, {v:rev ? xlSerie(rev) : '', s:XL.fh},
       x.com==='autorizada' ? 'Autorizada' : x.com==='no_autorizada' ? 'No autorizada' : '', x.comPor || '', {v:cf ? xlSerie(cf) : '', s:XL.fh}, x.comNota || '', x.reemplaza, reemp[x.numero] || '',
-      M.normEsp(x.esp) ? 'Emitida con condiciones especiales'+(x.esp.de ? ' de '+x.esp.de : '')+': '+espTxt(M.normEsp(x.esp)) : M.normEsp(x.hab) ? 'Habilitadas'+(x.hab.por ? ' por '+x.hab.por : '')+': '+espTxt(M.normEsp(x.hab)) : '']);
+      M.normEsp(x.esp) ? 'Emitida con condiciones especiales'+(x.esp.de ? ' de '+x.esp.de : '')+': '+espTxt(M.normEsp(x.esp)) : M.normEsp(x.hab) ? 'Habilitadas'+(x.hab.por ? ' por '+x.hab.por : '')+': '+espTxt(M.normEsp(x.hab)) : '',
+      adj ? 'Sí: '+String(adj.n||'informe.pdf') : 'No', adj ? String(adj.por||'') : '', {v:adjF ? xlSerie(adjF) : '', s:XL.fh}]);
   });
-  var c3 = ['Cotización','Emitida','Estado','Operación','Vendedor','Cliente','Costo financiero','Cheque','Fecha de pago','Días','Valor del cheque','Capital'];
-  var h3 = [c3.map(function(t){ return {v:t, s:XL.cab}; })];
+  /* Hoja Cheques. Versión 3.7: a cada cheque se le suman los valores con que se emitió su cotización y, con fórmulas, lo que cobra el banco y su reparto. */
+  var c3 = ['Cotización','Emitida','Estado','Operación','Vendedor','Cliente','Costo financiero','Cheque','Fecha de pago','Días','Valor del cheque','Capital',
+    'Días hasta la acreditación','TNA del banco','Bonificación de tasa','Sellos, anual','Comisión y otros gastos, %','Bonificación de gastos',
+    'Interés del banco','Sellos','Comisión y otros gastos','Costo del banco','A cargo del cliente','Absorbe la empresa','Interés a cargo del cliente'];
+  var h3 = [c3.map(function(t){ return {v:t, s:XL.cab}; })], QF = {}, FF = {}, h5 = [['Cotización','Concepto','Fecha','Flujo para el CFT','Flujo para la TEA'].map(function(t){ return {v:t, s:XL.cab}; })];
+  var fo = function(f, v, s){ return {f:f, v:v, s:s===undefined ? XL.$ : s}; };
   L.forEach(function(x){
-    var ch = x.cheques||[];
+    var ch = x.cheques||[], q = CQ[x.numero];
+    if (ch.length) QF[x.numero] = [h3.length+1, h3.length+ch.length];
     ch.forEach(function(c, i){
+      var n = h3.length+1, K = 'K'+n, T = 'M'+n, e = q[i];
       h3.push([x.numero, {v:x.tsNum ? xlSerie(x.tsNum) : '', s:XL.fh}, ETIQ[est(x)].t, vig(x) ? 'Vigente' : 'Reemplazada por '+reemp[x.numero], x.vendedor, x.cliente, x.forma==='aparte' ? 'Aparte' : 'Dentro de los cheques',
-        (i+1)+' de '+ch.length, {v:xlDia(c.f), s:XL.f}, {v:c.d||0, s:XL.ent}, $c(c.n), $c(c.k)]);
+        (i+1)+' de '+ch.length, {v:xlDia(c.f), s:XL.f}, {v:c.d||0, s:XL.ent}, $c(c.n), $c(c.k),
+        {v:c.t||0, s:XL.ent}, pc(x.tna), pc(x.bonif), pc(x.sellos), pc((Number(x.comision)||0)+(Number(x.otros)||0)), pc(x.gastosAGN),
+        fo(x.metodo==='vencida' ? K+'*(N'+n+'*'+T+'/365)/(1+N'+n+'*'+T+'/365)' : K+'*N'+n+'*'+T+'/365', e.ib), fo(K+'*P'+n+'*'+T+'/365', e.sb), fo(K+'*Q'+n, e.cb), fo('S'+n+'+T'+n+'+U'+n, e.kb),
+        fo('S'+n+'*(1-O'+n+')+(T'+n+'+U'+n+')*(1-R'+n+')', e.pc), fo('S'+n+'*O'+n+'+(T'+n+'+U'+n+')*R'+n, e.pe), fo('S'+n+'*(1-O'+n+')', e.ic)]);
     });
   });
+  /* Hoja Costos: una fila por cotización. Fila 1, el grupo; fila 2, el encabezado. */
+  var CC = [['num','Cotización','Número',22],['emi','','Emitida',16],['est','','Estado',30],['cli','','Cliente',28],['ven','','Vendedor',20],['for','','Costo financiero',20],
+    ['imp','Operación','Importe total',15],['ant','','Anticipo',14],['sal','','Saldo financiado',15],['nch','','Cheques',9],['tot','','Total en cheques',15],['apa','','Pago aparte',14],
+    ['tna','Tasas de la operación','Tasa del día: TNA del banco',13],['bon','','Bonificación de tasa',12],['tcl','','Tasa Compartida: TNA del cliente',14],['bga','','Bonificación de gastos',12],
+    ['ib','Lo que cobra el banco por descontar los cheques','Interés del banco',15],['sb','','Sellos',13],['cb','','Comisión y otros gastos',14],['kb','','Costo del banco',15],
+    ['pc','Quién paga el costo del banco','Parte del cliente',15],['pe','','Parte que absorbe la empresa',16],['mg','','Margen adicional cobrado al cliente',15],['ce','','Costo para la empresa',16],
+    ['cei','','Costo empresa / importe',12],['ces','','Costo empresa / saldo',12],['cet','','TNA equivalente del costo para la empresa',14],
+    ['fi','Factura de intereses al cliente','Interés a la tasa del cliente',15],['fg','','Gastos del banco trasladados',15],['fd','','Débitos y créditos',13],['fm','','Margen adicional',13],['fb','','Ingresos Brutos',13],['ft','','TEM',12],
+    ['fn','','Neto de la factura',15],['fv','','IVA',13],['fp','','Percepción de Ingresos Brutos',13],
+    ['cc','Costo financiero del cliente','Costo financiero total',16],['cr','','Registrado en la cotización',16],['cd','','Diferencia',11],['l1','','Línea «Intereses y otros costos financieros»',17],['l2','','Línea «Impuestos»',14],['cs','','Costo financiero / saldo',12],
+    ['tea','Tasas efectivas anuales','TEA, por fórmula',11],['tear','','TEA informada en la cotización',12],['cft','','CFT, por fórmula',11],['cftr','','CFT informado en la cotización',12],['pp','','Plazo promedio, días',11],
+    ['cf','Lo que acredita el banco','IVA y percepción del banco (crédito fiscal)',16],['nb','','Neto que acredita el banco',16],['cj','','Caja el día de la operación',16],
+    ['ctl','Control','Recálculo',40]];
+  var ci = {}; CC.forEach(function(c, i){ ci[c[0]] = xlCol(i); });
+  var h4 = [CC.map(function(c){ return c[1] ? {v:c[1], s:XL.sec} : ''; }), CC.map(function(c){ return {v:c[2], s:XL.cab}; })];
+  L.forEach(function(x){
+    var n = h4.length+1, k = function(c){ return ci[c]+n; }, ch = x.cheques||[], q = CQ[x.numero], d = CD[x.numero], pl = d.plan, qf = QF[x.numero], S = Number(x.saldo)||0, apa = Number(x.pagoAparte)||0;
+    var rg = function(col){ return 'Cheques!'+col+qf[0]+':'+col+qf[1]; }, sum = function(col, v){ return qf ? fo('SUM('+rg(col)+')', v) : $c(0); };
+    var ib = suma(q,'ib'), sb = suma(q,'sb'), cb = suma(q,'cb'), pcl = suma(q,'pc'), pe = suma(q,'pe'), ic = suma(q,'ic'), mg = pe-costo[x.numero];
+    var capDias = ch.reduce(function(s, c){ return s+(Number(c.k)||0)*(Number(c.t)||0); }, 0), sp = qf ? 'SUMPRODUCT('+rg('L')+','+rg('M')+')' : '0';
+    /* flujos de fondos de la cotización: la emisión y cada cheque. El CFT mira lo que el cliente paga en total; la TEA, solo capital e interés a su tasa. */
+    var f0 = h5.length+1, emi = xlDia(aIso(diaDe(new Date(x.tsNum||0)))), dentro = d.forma!=='aparte';
+    h5.push([x.numero, 'Emisión: lo financiado', {v:emi, s:XL.f}, fo('-(Costos!'+k('sal')+'-Costos!'+k('apa')+')', -(S-apa)), qf ? fo(dentro ? '-Costos!'+k('sal') : '-(Costos!'+k('sal')+'-SUM('+rg('Y')+'))', dentro ? -S : -(S-ic)) : $c(-S)]);
+    ch.forEach(function(c, i){ var m = qf[0]+i; h5.push([x.numero, 'Cheque '+(i+1)+' de '+ch.length, {v:xlDia(c.f), s:XL.f}, fo('Cheques!K'+m, Number(c.n)||0), fo(dentro ? 'Cheques!L'+m+'+Cheques!Y'+m : 'Cheques!L'+m, dentro ? (Number(c.k)||0)+q[i].ic : (Number(c.k)||0))]); });
+    var f1 = h5.length; FF[x.numero] = [f0, f1];
+    var tea = M.tasaEfectiva(dentro ? S : S-ic, ch.map(function(c, i){ return {dias:Number(c.d)||0, monto:dentro ? (Number(c.k)||0)+q[i].ic : (Number(c.k)||0)}; }));
+    var cft = M.tasaEfectiva(S-apa, ch.map(function(c){ return {dias:Number(c.d)||0, monto:Number(c.n)||0}; }));
+    var tir = function(col, v){ return ch.length ? fo('IFERROR(XIRR(Flujos!'+col+f0+':'+col+f1+',Flujos!C'+f0+':C'+f1+'),0)', v, XL.pct) : {v:0, s:XL.pct}; };
+    var fac = function(v){ return pl ? $c(v) : ''; }, neto = pl ? pl.interes+pl.gastos+pl.debcred+pl.margen+pl.iibb+pl.tem : 0, credB = pl ? pl.credB : 0;
+    var O = {num:x.numero, emi:{v:x.tsNum ? xlSerie(x.tsNum) : '', s:XL.fh}, est:ETIQ[est(x)].t, cli:x.cliente, ven:x.vendedor, 'for':dentro ? 'Dentro de los cheques' : 'Aparte',
+      imp:$c(x.importe), ant:$c(x.anticipo), sal:$c(S), nch:{v:ch.length, s:XL.ent}, tot:$c(x.total), apa:$c(apa),
+      tna:pc(x.tna), bon:pc(x.bonif), tcl:fo(k('tna')+'*(1-'+k('bon')+')', (Number(x.tna)||0)/100*(1-(Number(x.bonif)||0)/100), XL.pct), bga:pc(x.gastosAGN),
+      ib:sum('S', ib), sb:sum('T', sb), cb:sum('U', cb), kb:fo(k('ib')+'+'+k('sb')+'+'+k('cb'), ib+sb+cb),
+      pc:sum('W', pcl), pe:sum('X', pe), mg:{v:mg, s:XL.$}, ce:fo(k('pe')+'-'+k('mg'), pe-mg),
+      cei:fo('IF('+k('imp')+'>0,'+k('ce')+'/'+k('imp')+',0)', x.importe>0 ? (pe-mg)/x.importe : 0, XL.pct), ces:fo('IF('+k('sal')+'>0,'+k('ce')+'/'+k('sal')+',0)', S>0 ? (pe-mg)/S : 0, XL.pct),
+      cet:fo('IF('+sp+'>0,'+k('ce')+'/('+sp+'/365),0)', capDias>0 ? (pe-mg)/(capDias/365) : 0, XL.pct),
+      fi:fac(pl && pl.interes), fg:fac(pl && pl.gastos), fd:fac(pl && pl.debcred), fm:fac(pl && pl.margen), fb:fac(pl && pl.iibb), ft:fac(pl && pl.tem),
+      fn:pl ? fo('SUM('+k('fi')+':'+k('ft')+')', neto) : '', fv:fac(pl && pl.iva), fp:fac(pl && pl.perc),
+      cc:pl ? fo(k('fn')+'+'+k('fv')+'+'+k('fp'), neto+pl.iva+pl.perc) : $c(x.costoCliente), cr:$c(x.costoCliente), cd:pl ? fo(k('cc')+'-'+k('cr'), neto+pl.iva+pl.perc-(Number(x.costoCliente)||0)) : '',
+      l1:pl ? fo(k('fn')+'-'+k('fb')+'-'+k('ft'), neto-pl.iibb-pl.tem) : '', l2:pl ? fo(k('fv')+'+'+k('fp')+'+'+k('fb')+'+'+k('ft'), pl.iva+pl.perc+pl.iibb+pl.tem) : '',
+      cs:fo('IF('+k('sal')+'>0,'+k('cc')+'/'+k('sal')+',0)', S>0 ? (pl ? neto+pl.iva+pl.perc : (Number(x.costoCliente)||0))/S : 0, XL.pct),
+      tea:tir('E', tea), tear:pc(x.tea), cft:tir('D', cft), cftr:pc(x.cft), pp:fo('IF('+k('sal')+'>0,'+sp+'/'+k('sal')+',0)', S>0 ? capDias/S : 0, XL.ent),
+      cf:{v:credB, s:XL.$}, nb:fo(k('tot')+'-'+k('kb')+'-'+k('cf'), (Number(x.total)||0)-(ib+sb+cb)-credB), cj:fo(k('ant')+'+'+k('apa')+'+'+k('nb'), (Number(x.anticipo)||0)+apa+(Number(x.total)||0)-(ib+sb+cb)-credB),
+      ctl:!pl ? 'No se pudo recalcular con los valores registrados' : d.igual ? 'Coincide con lo registrado' : 'Revisar: el recálculo no coincide con lo registrado'};
+    h4.push(CC.map(function(c){ var v = O[c[0]]; return v===undefined || v===null ? '' : v; }));
+  });
+  /* Hoja «Cómo se calcula»: cada número del reporte, en palabras. */
+  var q6 = [[{v:'Cómo se calcula cada número', s:XL.tit}], [{v:'Las hojas Cheques, Costos y Flujos tienen como fórmula de Excel todo lo que depende de otra celda: se puede seguir la cuenta celda por celda. Los datos de partida son los que quedaron registrados al emitir cada cotización. Uso interno de Administración y Finanzas.', s:XL.par}], [],
+    [{v:'Concepto', s:XL.cab}, {v:'Cómo se calcula', s:XL.cab}, {v:'Dónde verlo', s:XL.cab}]];
+  var sec6 = function(t){ q6.push([]); q6.push([{v:t, s:XL.sec}]); }, exp = function(a, b, c){ q6.push([{v:a, s:XL.parn}, {v:b, s:XL.par}, {v:c, s:XL.par}]); };
+  sec6('Tasas');
+  exp('Tasa del día (TNA del banco)', 'La tasa nominal anual adelantada de descuento de cheques que publica Finanzas. Es lo que cobra el banco por adelantar el dinero de cada cheque.', 'Costos y Cheques, «TNA del banco».');
+  exp('Tasa Compartida (TNA del cliente)', 'TNA del banco × (1 − bonificación de tasa). Es la tasa que figura en la cotización: el cliente paga esa parte del interés del banco y Grupo AGN absorbe el resto.', 'Costos, «Tasa Compartida: TNA del cliente» (fórmula).');
+  exp('Días de cada cheque', '«Días» son los días corridos desde la emisión hasta la fecha de pago del cheque (si cae en sábado, domingo o feriado, se corre a día hábil). «Días hasta la acreditación» les suma los días hábiles que tarda el banco en acreditar: es el plazo por el que el banco cobra.', 'Cheques, «Días» y «Días hasta la acreditación».');
+  exp('TEA: tasa efectiva anual', 'La tasa que iguala el saldo financiado con lo que el cliente paga por capital e interés a su tasa, cada pago en su fecha: suma de (capital + interés del cliente) ÷ (1 + TEA)^(días ÷ 365) = saldo financiado. No incluye gastos ni impuestos. Si el costo financiero se paga aparte, lo financiado es el saldo menos el interés y los pagos son solo el capital. En Excel es la función TIR.NO.PER (XIRR) sobre la columna «Flujo para la TEA».', 'Costos, «TEA, por fórmula», al lado de la informada en la cotización. Flujos, columna E.');
+  exp('CFT: costo financiero total efectivo anual', 'La tasa que iguala lo que el cliente recibe financiado (el saldo, menos lo que paga aparte el día de la operación) con el importe de cada cheque en su fecha de pago: suma de cheque ÷ (1 + CFT)^(días ÷ 365) = saldo − pago aparte. Incluye el interés, los gastos y todos los impuestos. En Excel es TIR.NO.PER (XIRR) sobre la columna «Flujo para el CFT».', 'Costos, «CFT, por fórmula», al lado del informado en la cotización. Flujos, columna D.');
+  sec6('Lo que cobra el banco por descontar los cheques');
+  exp('Interés del banco', 'Con tasa adelantada: valor del cheque × TNA del banco × días hasta la acreditación ÷ 365. Con tasa vencida: valor del cheque × i ÷ (1 + i), con i = TNA × días hasta la acreditación ÷ 365.', 'Cheques, «Interés del banco» (fórmula). Costos lo suma por cotización.');
+  exp('Sellos', 'Valor del cheque × sellos anual × días hasta la acreditación ÷ 365.', 'Cheques, «Sellos» (fórmula).');
+  exp('Comisión y otros gastos', 'Valor del cheque × (comisión + otros gastos). Se cobran una vez por cheque, sin importar el plazo.', 'Cheques, «Comisión y otros gastos» (fórmula).');
+  exp('Costo del banco', 'Interés del banco + sellos + comisión y otros gastos.', 'Cheques y Costos, «Costo del banco» (fórmula).');
+  exp('IVA y percepción del banco', 'El banco los cobra sobre su interés. Son crédito fiscal: bajan lo que acredita, pero no son costo. La cotización no los guarda: se calculan con los porcentajes cargados hoy en el módulo de Finanzas.', 'Costos, «IVA y percepción del banco (crédito fiscal)».');
+  exp('Neto que acredita el banco', 'Total en cheques − costo del banco − IVA y percepción del banco. «Caja el día de la operación» le suma el anticipo y lo que el cliente paga aparte.', 'Costos, «Neto que acredita el banco» y «Caja el día de la operación» (fórmulas).');
+  sec6('Quién paga el costo del banco');
+  exp('Parte del cliente', 'Interés del banco × (1 − bonificación de tasa) + (sellos + comisión y otros gastos) × (1 − bonificación de gastos). Va dentro de la factura de intereses.', 'Cheques, «A cargo del cliente»; Costos, «Parte del cliente» (fórmulas).');
+  exp('Parte que absorbe la empresa', 'Interés del banco × bonificación de tasa + (sellos + comisión y otros gastos) × bonificación de gastos. Sumada a la parte del cliente da el costo del banco.', 'Cheques, «Absorbe la empresa»; Costos, «Parte que absorbe la empresa» (fórmulas).');
+  exp('Costo para la empresa', 'Parte que absorbe la empresa − margen adicional cobrado al cliente (un porcentaje del saldo financiado, si Finanzas lo publicó). Es lo que le cuesta a Grupo AGN financiar la operación. Se compara con el margen de la unidad.', 'Costos, «Costo para la empresa» (fórmula) y sus porcentajes sobre el importe y sobre el saldo.');
+  exp('TNA equivalente del costo para la empresa', 'Costo para la empresa ÷ suma de (capital × días hasta la acreditación ÷ 365). Es el costo de la empresa expresado como tasa anual sobre el capital financiado.', 'Costos (fórmula).');
+  sec6('La factura de intereses y el costo financiero del cliente');
+  exp('Neto de la factura de intereses', 'Lo que hay que facturarle al cliente para que la empresa quede cubierta: neto = parte del cliente del costo del banco + margen adicional + (Ingresos Brutos + TEM) × neto + débitos y créditos × neto × (1 + IVA + percepción). Ingresos Brutos y TEM se calculan sobre el neto facturado, y débitos y créditos sobre lo cobrado, por eso el neto aparece de los dos lados.', 'Costos, «Neto de la factura» = suma de sus seis componentes (fórmula).');
+  exp('Importe de cada cheque', 'Con el costo dentro de los cheques: cheque = capital × (D + f × margen) ÷ (D − f × p), con f = 1 + IVA + percepción; D = 1 − Ingresos Brutos − TEM − débitos y créditos × f; y p = parte del cliente del costo del banco por cada peso de cheque. Los cheques son todos del mismo importe. Con el costo aparte, los cheques son solo el capital y el neto se paga el día de la operación.', 'Cheques, «Valor del cheque» y «Capital» (son los registrados al emitir).');
+  exp('Costo financiero total del cliente', 'Neto de la factura + IVA + percepción de Ingresos Brutos. Es igual al total en cheques menos el saldo financiado, más lo que se paga aparte. La «Diferencia» contra lo registrado en la cotización tiene que dar cero.', 'Costos, «Costo financiero total» (fórmula), «Registrado en la cotización» y «Diferencia».');
+  exp('Las dos líneas de la cotización', '«Intereses y otros costos financieros» = neto de la factura − Ingresos Brutos − TEM (interés, gastos del banco, débitos y créditos y margen). «Impuestos» = IVA + percepción + Ingresos Brutos + TEM. Las dos suman el costo financiero total.', 'Costos (fórmulas).');
+  sec6('Control');
+  exp('Recálculo', 'Cada cotización se vuelve a calcular con sus cheques y con los valores con que se emitió. «Coincide con lo registrado» quiere decir que el recálculo da, al centavo, los mismos cheques, el mismo total y el mismo costo financiero que quedaron registrados.', 'Costos, «Recálculo».');
+  exp('Redondeos', 'El sistema calcula en centavos enteros: el neto de la factura, sus componentes y cada cheque están redondeados al centavo. El costo del banco y lo que absorbe la empresa no se redondean (por eso pueden mostrar más decimales al cambiar el formato de la celda).', '');
   return xlLibro([
-    {nombre:'Resumen', filas:r, anchos:[44,22,22,24,24,24,22,32], sinGrilla:true, apaisado:true, ajustar:true},
-    {nombre:'Cotizaciones', filas:h2, anchos:[16,16,22,30,20,14,28,15,22,18,40,14,15,14,15,20,9,15,14,16,10,18,40,11,11,11,9,9,15,12,34,13,34,13,16,18,13,16,34,22,22,60], congelar:true, filtro:true, apaisado:true},
-    {nombre:'Cheques', filas:h3, anchos:[22,16,22,30,20,28,20,9,13,8,16,16], congelar:true, filtro:true, apaisado:true}
+    {nombre:'Resumen', filas:r, anchos:[52,22,22,24,24,24,22,32], sinGrilla:true, apaisado:true, ajustar:true},
+    {nombre:'Cotizaciones', filas:h2, anchos:[16,16,22,30,20,14,28,15,22,18,40,14,15,14,15,20,9,15,14,16,10,18,40,11,11,11,9,9,15,12,34,13,34,13,16,18,13,16,34,22,22,60,36,14,16], congelar:true, filtro:true, apaisado:true},
+    {nombre:'Costos', filas:h4, anchos:CC.map(function(c){ return c[3]; }), congelar:2, cab:2, filtro:true, apaisado:true},
+    {nombre:'Cheques', filas:h3, anchos:[22,16,22,30,20,28,20,9,13,8,16,16,11,10,11,10,11,11,15,13,14,15,15,15,15], congelar:true, filtro:true, apaisado:true},
+    {nombre:'Flujos', filas:h5, anchos:[22,24,13,18,18], congelar:true, filtro:true},
+    {nombre:'Cómo se calcula', filas:q6, anchos:[38,110,52], sinGrilla:true, apaisado:true, ajustar:true}
   ], 'Reporte Tasa Compartida '+fFecha(ini)+' al '+fFecha(fin));
 }
 /* Pide al sistema las cotizaciones emitidas en el período (días completos, hora de Argentina) y baja el Excel. */
@@ -2608,6 +2923,10 @@ function generarPDF(r, emitida){
   txt(C.navy); fuente('normal',8.5); doc.text('Emitida: '+fFechaHora(emitida), M, 38.6);
   fuente('bold',8.5); doc.text('VÁLIDA POR 24 HORAS · Vence: '+fFechaHora(vence), W-M, 38.6, {align:'right'});
   y=50;
+  var sello = '';
+  /* Versión 3.7: cuando Finanzas baja del registro una cotización aprobada y autorizada, el PDF lleva la misma marca que ve el vendedor. */
+  sello = typeof r.sello==='string' ? r.sello : '';
+  if (sello){ fill(C.okF); doc.rect(M,y-4.5,CW,8,'F'); txt(C.okT); fuente('bold',8.5); doc.text(L(sello).toUpperCase()+'.', M+3.5, y+0.8); y+=9; }
 
   /* datos */
   titulo('Datos de la operación');
@@ -2776,8 +3095,8 @@ function avisaFallo(e, que){
 function alPdf(){
   var r=ultimo; if(!r || r.bloqueado || vista==='sin') return;
   if (avisaFalta(r)) return;
-  var bp=$('b-pdf'); bp.disabled=true; bp.textContent='Preparando…';
-  var fin=function(){ bp.textContent='Descargar PDF'; pintar(); };
+  var bp=$('b-pdf'); bp.disabled=true; bp.dataset.ocupado='1'; bp.textContent='Preparando…';
+  var fin=function(){ delete bp.dataset.ocupado; pintar(); };
   if(!window.jspdf){ fin(); toast('No se pudo cargar el generador de PDF. Recargá la página y probá de nuevo.', true); return; }
   var out, emitida = emitidaFija || new Date();
   try{ out=generarPDF(r, emitida); }catch(e){ fin(); toast('No se pudo armar el PDF. Revisá los datos de la operación.', true); return; }
@@ -2800,6 +3119,7 @@ function publicar(){
   if (!(p.tna>0)){ toast('Cargá la tasa del día antes de publicar.', true); return; }
   var pub = {}, int = {};
   Object.keys(M.SUG).forEach(function(k){ (CLAVES_INT.indexOf(k)>=0 ? int : pub)[k] = p[k]; });
+  pub.pdfVendedor = p.pdfVendedor===true;
   var bs = [$('b-publicar'), $('b-publicar2')], on = function(x){ bs.forEach(function(b){ b.disabled = x; }); };
   on(true);
   /* La fecha, la hora y el número de la publicación los pone el sistema, no esta página. */
@@ -2927,7 +3247,7 @@ function iniciar(){
   $('b-publicar').addEventListener('click', publicar);
   $('b-publicar2').addEventListener('click', publicar);
   $('b-descartar').addEventListener('click', descartar);
-  $('b-reset').addEventListener('click', function(){ var s = norm(SUG), a = parForm(); s.tna = a.tna; s.stock = a.stock; s.cupo = a.cupo; ponerParamsForm(s); tocado = true; pintar(); toast('Valores sugeridos cargados, sin tocar la tasa ni las unidades habilitadas. Revisalos y publicá.'); });
+  $('b-reset').addEventListener('click', function(){ var s = norm(SUG), a = parForm(); s.tna = a.tna; s.stock = a.stock; s.cupo = a.cupo; s.pdfVendedor = a.pdfVendedor; ponerParamsForm(s); tocado = true; pintar(); toast('Valores sugeridos cargados, sin tocar la tasa ni las unidades habilitadas. Revisalos y publicá.'); });
   miles($('p-cupo'));
   /* unidades habilitadas */
   $('b-stock-arch').addEventListener('click', function(){ $('stock-arch').click(); });
@@ -2968,10 +3288,14 @@ function iniciar(){
     if (!A.reg) cargarRegistro();
   });
   $('b-reg-act').addEventListener('click', function(){ cargarRegistro(); });
+  $('nosis-arch').addEventListener('change', function(){ var f = this.files && this.files[0], n = A.adjNum; A.adjNum = ''; if (f && n) adjuntarNosis(n, f); this.value = ''; });
   $('b-reg-mas').addEventListener('click', function(){ A.regVer = (A.regVer||REG_PASO)+REG_PASO; pintaRegistro(); });
   $('b-rep').addEventListener('click', bajarReporte);
   $('reg').addEventListener('click', function(e){
     var b = e.target.closest('button[data-rev]'); if (b){ revisar(b.dataset.num, b.dataset.rev); return; }
+    var g = e.target.closest('button[data-pdf]'); if (g){ pdfRegistro(g.dataset.pdf); return; }
+    var su = e.target.closest('button[data-adj-sube]'); if (su){ A.adjNum = su.dataset.adjSube; $('nosis-arch').value = ''; $('nosis-arch').click(); return; }
+    var ba = e.target.closest('button[data-adj-baja]'); if (ba){ bajarNosis(ba.dataset.adjBaja); return; }
     var h = e.target.closest('button[data-hab]'); if (h){ habilitar(h.dataset.hab); return; }
     var a = e.target.closest('button[data-hab-abre]'); if (!a) return;
     /* abrir o cerrar el formulario conserva lo que Finanzas ya escribió en esa cotización (Nosis y nota) */
