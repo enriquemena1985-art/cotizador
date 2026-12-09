@@ -203,6 +203,7 @@ textarea.ctl{height:auto;min-height:104px;padding:9px 11px;line-height:1.45;resi
 .tasas.una{grid-template-columns:minmax(0,1fr)}
 .tasas.una div{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
 .incluye{font-size:12.5px;color:var(--ink-2)}
+.sec-n{font-style:normal;font-weight:500;letter-spacing:.06em;color:var(--muted)}
 .tasas .cft{background:var(--navy);color:var(--on-navy);border-left-color:var(--navy)}
 .tasas .cft span,.tasas .cft em{color:var(--sky)}
 .total-op{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px 16px;padding:14px 16px;background:var(--panel-2);border:1px solid var(--line);border-radius:4px}
@@ -605,6 +606,17 @@ select.ctl{appearance:auto}
           <div class="total-op"><span id="o-total-rot">Total de la operación (anticipo + cheques)</span><strong id="o-total">$ 0</strong></div>
         </section>
 
+        <section class="sec" id="s-prenda" hidden>
+          <span class="sec-t">Gastos de inscripción de la prenda <em class="sec-n">· información adicional</em></span>
+          <dl class="desglose">
+            <dt>Monto de la prenda: total a pagar en cheques</dt><dd id="o-pr-monto">$ 0</dd>
+            <dt id="o-pr-sel-rot">Sellado DGR</dt><dd id="o-pr-sel">$ 0</dd>
+            <dt id="o-pr-ara-rot">Arancel del Registro</dt><dd id="o-pr-ara">$ 0</dd>
+            <dt class="sub"><span>Total de gastos de inscripción</span><span id="o-pr-pct"></span></dt><dd class="sub" id="o-pr-tot">$ 0</dd>
+          </dl>
+          <p class="nota" id="o-pr-nota"></p>
+        </section>
+
         <section class="sec">
           <p class="especial" id="o-especial" hidden></p>
           <p class="caduca">Esta cotización caduca a las 24 horas de su emisión: vence el <b id="o-vence2">—</b>.</p>
@@ -956,7 +968,7 @@ return {SUG:SUG, FER_SUG:FER_SUG, CLAVES_INT:CLAVES_INT, norm:norm, ivaDe:ivaDe,
 'use strict';
 var $ = function(id){ return document.getElementById(id); };
 var M = window.TCMotor;   /* motor de cálculo: el mismo archivo en la página de Finanzas y en la del vendedor */
-var VERSION = 'Versión 3.7 · 03-12-2026';
+var VERSION = 'Versión 3.8 · 08-12-2026';
 var LS_VEND = 'tc_vendedor_v1';
 /* AVISO_URL: archivo público que sólo dice que hubo una publicación (número y hora). No lleva la tasa ni ningún valor:
    esos datos se piden al sistema con la sesión abierta y quedan guardados en este navegador mientras dura la sesión. */
@@ -975,6 +987,19 @@ var TEXTOS_SUG = [
   'Jurisdicción. Para cualquier controversia son competentes los tribunales ordinarios de San Miguel de Tucumán. Si el cliente es consumidor final, son competentes los tribunales de su domicilio real y no vale ningún acuerdo en contrario.',
   'El cliente recibe copia de esta cotización y declara conocer y aceptar sus condiciones.'
 ];
+
+/* Versión 3.8 · gastos de inscripción de la prenda. Cuando la cotización los informa aparte, dos textos tienen que acompañar:
+   el párrafo del costo financiero ya no puede decir que todos los costos están dentro del costo financiero total, y la leyenda de lo que incluye
+   el precio de contado ya no puede decir que la prenda está incluida. */
+var TXT_TODO = 'Todos los costos de la financiación a cargo del cliente están dentro del costo financiero total informado.';
+var TXT_SALVO = 'Todos los costos de la financiación a cargo del cliente están dentro del costo financiero total informado, salvo los gastos de inscripción de la prenda, que se informan por separado en esta cotización.';
+var INCLUYE_SUG = 'El precio de contado incluye el valor de la unidad, flete, patentamiento y gastos de entrega.';
+function textosSug(prenda){ return TEXTOS_SUG.map(function(t){ return prenda ? t.replace(TXT_TODO, TXT_SALVO) : t; }); }
+/* Lo que el texto dice de la prenda. «Incluida»: alguna de sus frases afirma que la prenda está incluida («incluye … la prenda», «prenda incluida»)
+   y no lo niega («no incluye», «sin», «salvo»…). Una frase que solo la nombra («los gastos de prenda se informan aparte») no cuenta. */
+function incluyePrenda(t){
+  return String(t||'').split(/[.;]/).some(function(f){ return (/inclu(ye|yen|id[oa]s?)\b[^.]*prenda/i.test(f) || /prenda[^.]*\binclu(id[oa]s?)\b/i.test(f)) && !/\b(no|sin|excepto|salvo|ni)\b/i.test(f); });
+}
 
 /* ---------- formato ---------- */
 var p2 = function(n){ return String(n).padStart(2,'0'); };
@@ -1003,7 +1028,30 @@ var FM = M.fechas, masDias = FM.masDias, difDias = FM.difDias, aIso = FM.aIso, d
 var calcular = M.calcular, liquidaBanco = M.liquidaBanco;
 /* Versión 3.7 · pdfVendedor: si el vendedor puede descargar el PDF de la cotización. Lo decide Finanzas al publicar; si la publicación no lo dice,
    no puede: genera la cotización, la ve completa y el PDF se baja solo desde Finanzas. No es parte del cálculo: por eso va acá y no en el motor. */
-var norm = function(p){ var o = M.norm(p); o.pdfVendedor = !!(p && p.pdfVendedor===true); return o; };
+/* Versión 3.8 · gastos de inscripción de la prenda. Son información adicional para el cliente: el sellado y el arancel del Registro que paga por
+   inscribir la prenda, calculados sobre el monto de la prenda, que es el total a pagar en cheques. Finanzas decide al publicar si se informan, con
+   qué porcentajes y con qué nota; si la publicación no lo dice, no se informan. No son parte del cálculo de la financiación (no cambian los cheques,
+   el costo financiero ni las tasas) y por eso van acá y no en el motor. */
+var PRENDA_SUG = {sellado:2, arancel:0.1, nota:'Importes estimados, a cargo del cliente. No están incluidos en el precio de contado, en los cheques ni en el costo financiero y las tasas de esta cotización. El importe definitivo es el que liquidan la DGR y el Registro al inscribir la prenda.'};
+var pct3 = function(v, def){ var x = v===undefined || v===null || v==='' ? def : Number(v); return acota(Math.round((isFinite(x) ? x : def)*1000)/1000, 0, 10); };
+var norm = function(p){
+  var o = M.norm(p); o.pdfVendedor = !!(p && p.pdfVendedor===true);
+  o.prenda = !!(p && p.prenda===true); o.prendaSellado = pct3(p ? p.prendaSellado : undefined, PRENDA_SUG.sellado); o.prendaArancel = pct3(p ? p.prendaArancel : undefined, PRENDA_SUG.arancel);
+  o.prendaNota = String(p && p.prendaNota!==undefined && p.prendaNota!==null ? p.prendaNota : '').replace(/\s+/g,' ').trim().slice(0,300) || PRENDA_SUG.nota;
+  return o;
+};
+/* Los valores con que se emitió una cotización registrada: los de su publicación de tasa. Las que emitió una página anterior a la 3.8 (pv menor
+   que 38) no informaban los gastos de prenda, y se vuelven a mostrar así aunque la publicación ya los tuviera: es el mismo documento que salió. */
+function parEmision(cfg, d){ var o = norm(cfg); if (!(Number(d && d.pv)>=38)) o.prenda = false; return o; }
+/* Cada gasto se calcula en centavos enteros sobre el monto de la prenda y se redondea al centavo (medio centavo, para arriba). */
+function prendaDe(par, total){
+  if (!par || par.prenda!==true || !(total>0)) return null;
+  var cent = Math.round(total*100);
+  var parte = function(pct){ var n = cent*Math.round(pct*1000) + 50000; return (n - n%100000)/100000; };
+  var sel = parte(par.prendaSellado), ara = parte(par.prendaArancel);
+  if (!(sel+ara>0)) return null;
+  return {monto:cent/100, pSel:par.prendaSellado, pAra:par.prendaArancel, pTot:Math.round((par.prendaSellado+par.prendaArancel)*1000)/1000, sellado:sel/100, arancel:ara/100, total:(sel+ara)/100, nota:par.prendaNota};
+}
 var hoy0 = function(){ var d=new Date(); return new Date(d.getFullYear(),d.getMonth(),d.getDate(),12); };
 
 /* ---------- estado ---------- */
@@ -1040,7 +1088,7 @@ function reemplazaDe(op){
   return n1 && n1===n2 ? base.numero : '';
 }
 function miniPinta(){ $('mini').hidden = !(miniOk && hojaLejos); }
-var SUG = copia(M.SUG, {textos:TEXTOS_SUG, pdfVendedor:false});
+var SUG = copia(M.SUG, {textos:TEXTOS_SUG, pdfVendedor:false, prenda:false, prendaSellado:PRENDA_SUG.sellado, prendaArancel:PRENDA_SUG.arancel, prendaNota:PRENDA_SUG.nota});
 /* Sólo vale una publicación hecha con este modelo de cálculo (versión 3). */
 function pubOk(){ return !!(A.pub && A.pub.v===3); }
 
@@ -1243,7 +1291,7 @@ function ajustaAnticipo(){
 function el(tag, cls, txt){ var e=document.createElement(tag); if(cls) e.className=cls; if(txt!==undefined) e.textContent=txt; return e; }
 function pone(id, txt, vacio){ var e=$(id); e.textContent = txt || vacio || '—'; e.classList.toggle('vacio', !txt); }
 function leyendas(r, sinV){
-  var par = r.par, base = par.textos.length ? par.textos : TEXTOS_SUG;
+  var par = r.par, base = par.textos.length ? par.textos : textosSug(par.prenda);
   var v = {empresa:r.op.empresa || 'la empresa de Grupo AGN que factura', plazoSinVal:par.plazoSinVal, plazoMax:par.plazoMax, cuotasSinVal:par.cuotasSinVal, cuotasMax:par.cuotasMax, clearing:par.clearing};
   var l = base.map(function(t){ return String(t).replace(/\{(\w+)\}/g, function(todo,k){ return v[k]!==undefined ? v[k] : todo; }); });
   /* Versión 3.6: junto a los importes queda solo la Tasa Compartida. La TEA, el CFT y el sistema de pago van acá, como primera condición. */
@@ -1464,6 +1512,17 @@ function pintar(){
     + ' Los plazos se cuentan en días corridos desde la emisión de esta cotización.';
   $('o-total-rot').textContent = aparte ? 'Total de la operación (anticipo + costo financiero + cheques)' : 'Total de la operación (anticipo + cheques)';
   $('o-total').textContent = f$c(v.total);
+  /* Versión 3.8 · gastos de inscripción de la prenda: información adicional, sobre el total a pagar en cheques de la cotización válida. */
+  var pr = hay && !sinV ? prendaDe(par, r.totalCheques) : null;
+  $('s-prenda').hidden = !pr;
+  if (pr){
+    $('o-pr-monto').textContent = f$c(pr.monto);
+    $('o-pr-sel-rot').hidden = $('o-pr-sel').hidden = !(pr.sellado>0); $('o-pr-ara-rot').hidden = $('o-pr-ara').hidden = !(pr.arancel>0);
+    $('o-pr-sel-rot').textContent = 'Sellado DGR ('+fNum(pr.pSel)+'%)'; $('o-pr-sel').textContent = f$c(pr.sellado);
+    $('o-pr-ara-rot').textContent = 'Arancel del Registro ('+fNum(pr.pAra)+'%)'; $('o-pr-ara').textContent = f$c(pr.arancel);
+    $('o-pr-pct').textContent = ' · '+fNum(pr.pTot)+'% del monto de la prenda'; $('o-pr-tot').textContent = f$c(pr.total);
+    $('o-pr-nota').textContent = pr.nota;
+  }
   var oe = $('o-especial'); oe.hidden = !esp.length || !hay;
   oe.textContent = 'Cheques de terceros: la operación queda sujeta al análisis crediticio de cada librador.';
   var ley = $('o-ley'); ley.textContent=''; leyendas(r, sinV).forEach(function(t){ ley.appendChild(el('li','',t)); });
@@ -1497,7 +1556,7 @@ function estadoDe(rec){
 /* Lo que se registra de cada cotización emitida: la operación, la unidad del listado, los cheques y los valores con los que se calculó. */
 function armaRegistro(r, emitida){
   var op = r.op, par = r.par, c = function(s,n){ return String(s||'').slice(0,n); }, vh = op.veh ? M.normStock([op.veh])[0] || null : null;
-  return {v:3, pv:37, numero:r.numero, ts:emitida.toISOString(), tsNum:emitida.getTime(), vence:emitida.getTime()+864e5, configId:(abierta && abierta.configId) || (A.pub && (A.pub.id || A.pub.publicada)) || '',
+  return {v:3, pv:38, numero:r.numero, ts:emitida.toISOString(), tsNum:emitida.getTime(), vence:emitida.getTime()+864e5, configId:(abierta && abierta.configId) || (A.pub && (A.pub.id || A.pub.publicada)) || '',
     vendedor:c(op.vendedor,80), cliente:c(op.cliente,120), doc:c(op.doc,20), empresa:c(op.empresa,80), unidad:c(op.unidad,60), detalle:c(op.detalle,120), veh:vh,
     importe:r.P, anticipo:r.A, saldo:r.S, forma:r.forma, modo:op.modo, tipo:'iguales', origen:op.origen,
     terceros:(op.terceros||[]).slice(0,TERCEROS_MAX).map(function(t){ return {n:c(t.n,80), c:c(t.c,11)}; }),
@@ -1653,7 +1712,7 @@ function cargaForm(d, ins){
 function abreCot(d){
   var e = estadoDe(miaDe(d.numero) || d), sig = (A.mias||[]).filter(function(x){ return !!x.reemplaza && x.reemplaza===d.numero; })[0];
   var cfg = pubOk() && A.pub.id && A.pub.id===d.configId ? A.pub : (A.cfgs||{})[d.configId];
-  var parOrig = cfg && cfg.v===3 ? norm(cfg) : null, usadas = M.normEsp(d.esp), hab = M.normEsp((miaDe(d.numero) || {}).hab || d.hab);
+  var parOrig = cfg && cfg.v===3 ? parEmision(cfg, d) : null, usadas = M.normEsp(d.esp), hab = M.normEsp((miaDe(d.numero) || {}).hab || d.hab);
   if (parOrig && usadas) parOrig = M.conEsp(parOrig, usadas);
   var motivo = sig ? 'ya fue reemplazada por '+sig.numero : e==='rechazada' ? 'Finanzas la rechazó' : e==='observada' ? 'Finanzas la dejó observada' : e==='noautorizada' ? 'la Gerencia Comercial no la autorizó'
     : !(d.vence>Date.now()) ? 'ya venció' : !parOrig ? 'se emitió con una tasa que ya no está disponible'
@@ -1831,6 +1890,23 @@ function generarPDF(r, emitida){
   };
   par2(izq,M); par2(der,M+wcol+8);
   y+=nf*4.7+4;
+
+  /* Versión 3.8 · gastos de inscripción de la prenda: información adicional para el cliente, sobre el total a pagar en cheques. */
+  var pr = prendaDe(r.par, r.totalCheques);
+  if (pr){
+    var fp=[['Monto de la prenda: total a pagar en cheques',m$(pr.monto)]];
+    if (pr.sellado>0) fp.push(['Sellado DGR ('+fNum(pr.pSel)+'%)',m$(pr.sellado)]);
+    if (pr.arancel>0) fp.push(['Arancel del Registro ('+fNum(pr.pAra)+'%)',m$(pr.arancel)]);
+    fp.push(['Total de gastos de inscripción ('+fNum(pr.pTot)+'%)',m$(pr.total),1]);
+    fuente('normal',7.6);
+    var np=doc.splitTextToSize(L(pr.nota), wcol-2);
+    var altoP=Math.max(fp.length*4.7, np.length*3.5)+4;
+    lugar(12+altoP);
+    titulo('Gastos de inscripción de la prenda · información adicional');
+    par2(fp,M);
+    txt(C.muted); fuente('normal',7.6); doc.text(np, M+wcol+8, y);
+    y+=altoP;
+  }
 
   /* cheques de terceros: sujetos al análisis de cada librador */
   if (r.especiales.length){
@@ -2131,7 +2207,7 @@ function iniciar(){
   }
   setInterval(function(){ if(!document.hidden) pintar(); }, 60000);
 }
-window.tasaCompartida = {calcular:calcular, norm:norm, sugeridos:SUG, motor:M};
+window.tasaCompartida = {calcular:calcular, norm:norm, sugeridos:SUG, motor:M, prenda:prendaDe};
 iniciar();
 })();
 </script>
