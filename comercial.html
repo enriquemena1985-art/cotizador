@@ -348,6 +348,10 @@ textarea.ctl{height:auto;min-height:104px;padding:9px 11px;line-height:1.45;resi
 body.comercial .carga,body.comercial .hoja,body.comercial #vista,body.comercial #interno,body.comercial #finanzas,body.comercial .cond,body.comercial .franja,body.comercial .top .acc,body.comercial .mini,body.comercial .avisos{display:none!important}
 body.comercial .mesa{grid-template-columns:minmax(0,1fr);max-width:980px}
 body:not(.comercial) #comercial{display:none!important}
+/* versión 3.9 · Financiera: el mismo módulo, en modo de solo lectura. Lo que publica, cambia valores o administra usuarios no se muestra;
+   los campos quedan a la vista, sin poder editarlos. Lo que cada usuario puede hacer lo decide el sistema (n8n), no esta página. */
+body.solo-lee #b-publicar,body.solo-lee #fin-borr,body.solo-lee #g-usu,body.solo-lee #b-reset,body.solo-lee #b-textos-sug,body.solo-lee #fin-prenda-pie,body.solo-lee #g-stock .acc,body.solo-lee #g-stock .stock-u button{display:none!important}
+body.solo-lee #finanzas .param input:disabled,body.solo-lee #finanzas .param select:disabled,body.solo-lee #finanzas .param textarea:disabled,body.solo-lee #finanzas .fin-tasa input:disabled{opacity:1;cursor:default}
 
 /* ---------- modo cliente y roles ---------- */
 body.cliente .solo-vendedor,body.cliente .avisos{display:none}
@@ -494,7 +498,7 @@ select.ctl{appearance:auto}
       <button type="button" class="btn sec" id="ing-cancelar" hidden>Cancelar</button>
       <button type="submit" class="btn pri" id="ing-ok">Ingresar</button>
     </div>
-    <p class="ing-pie"><span id="ing-pie-t">Tasa Compartida · Grupo AGN · Módulo de Finanzas. Solo usuarios de Finanzas.</span> Por seguridad pide usuario y contraseña cada vez que se abre y se cierra solo a los 30 minutos sin uso. <span id="ing-ver"></span></p>
+    <p class="ing-pie"><span id="ing-pie-t">Tasa Compartida · Grupo AGN · Módulo de Finanzas. Solo usuarios de Finanzas y de la Financiera.</span> Por seguridad pide usuario y contraseña cada vez que se abre y se cierra solo a los 30 minutos sin uso. <span id="ing-ver"></span></p>
   </form>
 </div>
 
@@ -677,7 +681,7 @@ select.ctl{appearance:auto}
     </article>
 
     <aside class="interno solo-vendedor solo-finanzas" id="interno" aria-label="Costo para la empresa">
-      <div class="int-cab"><h2>Costo para la empresa</h2><span>Solo lo ve Finanzas. No se muestra al cliente ni sale en el PDF</span></div>
+      <div class="int-cab"><h2>Costo para la empresa</h2><span>Uso interno: lo ven Finanzas y la Financiera. No se muestra al cliente ni sale en el PDF</span></div>
       <div class="int-kpi">
         <div class="v"><span>Costo total de la bonificación</span><strong id="i-costo">$ 0</strong></div>
         <div class="m">
@@ -697,7 +701,7 @@ select.ctl{appearance:auto}
     <section class="interno" id="comercial" aria-label="Autorización comercial">
       <div class="int-cab"><h2>Autorización comercial</h2><span>Solo lo ve la Gerencia Comercial</span></div>
       <div class="param-pie" style="padding-top:0"><p id="com-t">Leyendo las operaciones…</p><button type="button" class="btn sec" id="b-com-act">Actualizar</button></div>
-      <p class="rep-n">Acá llegan las operaciones que Finanzas ya aprobó (condiciones financieras y Nosis). Cada una muestra cuánto le cuesta a la empresa la financiación, en pesos y como porcentaje del importe, para compararlo con el margen de la unidad. La operación queda firme cuando la autorizás; el vendedor y Finanzas reciben el aviso.</p>
+      <p class="rep-n">Acá llegan las operaciones que ya tienen la aprobación financiera (condiciones financieras y Nosis), de Finanzas, de la Financiera o de las dos. Cada una muestra cuánto le cuesta a la empresa la financiación, en pesos y como porcentaje del importe, para compararlo con el margen de la unidad. La operación queda firme cuando la autorizás; el vendedor y Finanzas reciben el aviso.</p>
       <div class="reg" id="com-l"></div>
       <div class="reg-mas" id="com-mas" hidden><p id="com-mas-t">—</p><button type="button" class="btn sec" id="b-com-mas">Ver 10 más</button></div>
       <p class="rep-n" id="com-pie"></p>
@@ -763,10 +767,12 @@ select.ctl{appearance:auto}
           <div class="campo"><label class="rot" for="p-anticipomin">Anticipo mínimo</label><div class="cifra"><input id="p-anticipomin" type="text" inputmode="decimal" value="0"><span class="fin">%</span></div></div>
           <div class="campo"><label class="rot" for="p-vigencia">Días hábiles que vale la tasa publicada</label><div class="cifra"><input id="p-vigencia" type="text" inputmode="numeric" value="1"><span class="fin">días</span></div></div>
           <div class="campo"><label class="rot" for="p-cupo">Cupo de las líneas de descuento, para el tablero</label><div class="cifra"><span>$</span><input id="p-cupo" type="text" inputmode="numeric" value="0"></div></div>
+          <div class="campo"><label class="rot" for="p-doble">Doble firma (Finanzas y Financiera): saldo a financiar desde</label><div class="cifra"><span>$</span><input id="p-doble" type="text" inputmode="numeric" value="0"></div></div>
           <label class="marca-ok ancho" for="p-exigir"><input type="checkbox" id="p-exigir" checked><span>Exigir que la cotización quede registrada antes de entregar el PDF al vendedor</span></label>
           <label class="marca-ok ancho" for="p-pdfven"><input type="checkbox" id="p-pdfven"><span>Permitir que el vendedor descargue el PDF de la cotización</span></label>
         </div>
-        <p class="param-n">Plazo, cantidad de cheques y anticipo mínimo son topes: fuera de esos valores el vendedor no puede emitir. Los cheques son siempre del mismo importe. En la cotización las tasas van con dos decimales y los importes, con centavos. Finanzas puede habilitar condiciones especiales para un cliente desde «Cotizaciones emitidas». Si la tasa publicada es más vieja que los días hábiles indicados, los vendedores no pueden emitir hasta que se publique la de hoy. El cupo es un dato interno: no viaja al cotizador. Mientras «Permitir que el vendedor descargue el PDF» esté sin tildar, el vendedor genera la cotización (queda registrada) y la ve completa en pantalla, pero no puede bajarla ni imprimirla: el PDF se baja solo desde acá, en «Cotizaciones emitidas».</p>
+        <p class="param-n">Plazo, cantidad de cheques y anticipo mínimo son topes: fuera de esos valores el vendedor no puede emitir. Los cheques son siempre del mismo importe. En la cotización las tasas van con dos decimales y los importes, con centavos. Finanzas puede habilitar condiciones especiales para un cliente desde «Cotizaciones emitidas». Si la tasa publicada es más vieja que los días hábiles indicados, los vendedores no pueden emitir hasta que se publique la de hoy. El cupo es un dato interno: no viaja al cotizador. Una cotización la aprueba Finanzas o la Financiera, indistintamente; si el saldo a financiar es igual o mayor que el importe de la doble firma, hacen falta las dos aprobaciones, una de cada sector, y recién entonces pasa a la Gerencia Comercial (con 0 no hay doble firma). Ese importe también es interno. Mientras «Permitir que el vendedor descargue el PDF» esté sin tildar, el vendedor genera la cotización (queda registrada) y la ve completa en pantalla, pero no puede bajarla ni imprimirla: el PDF se baja solo desde acá, en «Cotizaciones emitidas».</p>
+        <p class="param-n" id="fin-doble-t" hidden></p>
       </details>
 
       <details class="param" id="g-prenda">
@@ -845,7 +851,7 @@ select.ctl{appearance:auto}
 
       <details class="param" id="g-usu">
         <summary>Usuarios <span class="pill warn" id="fin-usu-p" hidden></span></summary>
-        <div class="param-pie"><p id="usu-t">Abrí esta sección para ver quiénes pueden entrar al sistema y dar de alta vendedores, usuarios de Finanzas o de la Gerencia Comercial.</p>
+        <div class="param-pie"><p id="usu-t">Abrí esta sección para ver quiénes pueden entrar al sistema y dar de alta vendedores, usuarios de Finanzas, de la Financiera o de la Gerencia Comercial.</p>
           <div class="acc"><button type="button" class="btn sec" id="b-usu-act">Actualizar</button><button type="button" class="btn sec" id="b-usu-nuevo">Nuevo usuario</button></div></div>
         <div class="borr" id="usu-aviso" hidden>
           <span class="usu-aviso" id="usu-aviso-t"></span>
@@ -856,7 +862,7 @@ select.ctl{appearance:auto}
             <div class="campo"><label class="rot" for="u-usuario">Usuario (con el que ingresa)</label><input class="ctl" id="u-usuario" type="text" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="30" placeholder="nombre.apellido"></div>
             <div class="campo"><label class="rot" for="u-nombre">Nombre y apellido</label><input class="ctl" id="u-nombre" type="text" autocomplete="off" maxlength="80" placeholder="Como sale en la cotización"></div>
             <div class="campo"><label class="rot" for="u-correo">Correo, para los avisos</label><input class="ctl" id="u-correo" type="email" autocomplete="off" maxlength="120" placeholder="Opcional"></div>
-            <div class="campo"><label class="rot" for="u-rol">Acceso</label><select class="ctl" id="u-rol"><option value="vendedor">Vendedor</option><option value="finanzas">Finanzas</option><option value="comercial">Gerencia Comercial</option></select></div>
+            <div class="campo"><label class="rot" for="u-rol">Acceso</label><select class="ctl" id="u-rol"><option value="vendedor">Vendedor</option><option value="finanzas">Finanzas</option><option value="financiera">Financiera</option><option value="comercial">Gerencia Comercial</option></select></div>
             <div class="campo"><label class="rot" for="u-clave" id="u-clave-l">Contraseña provisoria</label><div class="con-btn"><input class="ctl" id="u-clave" type="text" autocomplete="off" spellcheck="false" maxlength="72"><button type="button" class="btn sec" id="b-usu-gen">Generar</button></div></div>
             <label class="marca-ok" for="u-activo"><input type="checkbox" id="u-activo" checked><span>Usuario activo: puede ingresar</span></label>
           </div>
@@ -1214,7 +1220,7 @@ return {SUG:SUG, FER_SUG:FER_SUG, CLAVES_INT:CLAVES_INT, norm:norm, ivaDe:ivaDe,
 'use strict';
 var $ = function(id){ return document.getElementById(id); };
 var M = window.TCMotor;   /* motor de cálculo: el mismo archivo en la página de Finanzas y en la del vendedor */
-var VERSION = 'Versión 3.8 · 08-12-2026';
+var VERSION = 'Versión 3.9 · 13-12-2026';
 var LS_VEND = 'tc_vendedor_v1';
 var CLAVES_INT = M.CLAVES_INT;
 
@@ -1277,8 +1283,13 @@ var calcular = M.calcular, liquidaBanco = M.liquidaBanco;
    el costo financiero ni las tasas) y por eso van acá y no en el motor. */
 var PRENDA_SUG = {sellado:2, arancel:0.1, nota:'Importes estimados, a cargo del cliente. No están incluidos en el precio de contado, en los cheques ni en el costo financiero y las tasas de esta cotización. El importe definitivo es el que liquidan la DGR y el Registro al inscribir la prenda.'};
 var pct3 = function(v, def){ var x = v===undefined || v===null || v==='' ? def : Number(v); return acota(Math.round((isFinite(x) ? x : def)*1000)/1000, 0, 10); };
+/* Versión 3.9 · doble firma: saldo a financiar desde el cual una cotización necesita la aprobación de Finanzas y también la de la Financiera
+   (0: alcanza con una, de cualquiera de los dos). Lo publica Finanzas con los demás valores y rige desde ese momento; lo aplica el sistema al
+   revisar. Es un dato interno, como el cupo: no viaja al cotizador del vendedor. No es parte del cálculo: por eso va acá y no en el motor. */
+var DOBLE_SUG = 100000000;
 var norm = function(p){
   var o = M.norm(p); o.pdfVendedor = !!(p && p.pdfVendedor===true);
+  o.dobleFirma = Math.round(acota(num(p ? p.dobleFirma : 0, 0), 0, 1e13));
   o.prenda = !!(p && p.prenda===true); o.prendaSellado = pct3(p ? p.prendaSellado : undefined, PRENDA_SUG.sellado); o.prendaArancel = pct3(p ? p.prendaArancel : undefined, PRENDA_SUG.arancel);
   o.prendaNota = String(p && p.prendaNota!==undefined && p.prendaNota!==null ? p.prendaNota : '').replace(/\s+/g,' ').trim().slice(0,300) || PRENDA_SUG.nota;
   return o;
@@ -1300,7 +1311,7 @@ var hoy0 = function(){ var d=new Date(); return new Date(d.getFullYear(),d.getMo
 /* ---------- estado ---------- */
 /* A: de dónde salen la tasa y los parámetros, y qué puede hacer quien mira.
    Finanzas: 'n8n' = configuración leída del sistema. Vendedor: 'web' = tasa publicada; demo = valores de ejemplo incluidos en el archivo. */
-var A = {modo:'', listo:false, lento:false, esFin:false, editable:false, pub:null, int:null, previa:null, demo:false, sync:'', mias:[], reg:null, usu:null};
+var A = {modo:'', listo:false, lento:false, esFin:false, editable:false, lee:false, pub:null, int:null, previa:null, demo:false, sync:'', mias:[], reg:null, usu:null};
 var numero = nuevoNumero(), emitidaFija = null, rev = 0, ultimo = null, editado = false, toastT = null, miniOk = false, hojaLejos = false;
 /* Trazabilidad (versión 3.3). fija: la cotización emitida o abierta que está en pantalla con su número. base: la cotización a la que reemplaza la
    próxima que se emita, si es para el mismo cliente. abierta: una cotización traída del sistema, que se ve y se descarga con las condiciones con
@@ -1332,6 +1343,7 @@ function reemplazaDe(op){
 }
 function miniPinta(){ $('mini').hidden = !(miniOk && hojaLejos); }
 var SUG = copia(M.SUG, {textos:TEXTOS_SUG, pdfVendedor:false, prenda:false, prendaSellado:PRENDA_SUG.sellado, prendaArancel:PRENDA_SUG.arancel, prendaNota:PRENDA_SUG.nota});
+SUG.dobleFirma = DOBLE_SUG;
 /* Sólo vale una publicación hecha con este modelo de cálculo (versión 3). */
 function pubOk(){ return !!(A.pub && A.pub.v===3); }
 
@@ -1419,7 +1431,7 @@ function alEnviarIngreso(e){
     llama('tc-sesion', {accion:'ingresar', usuario:u, clave:c, ambito:AMBITO}).then(function(j){
       b.disabled = false;
       if (j.ok!==true || !j.token){ ingMsg(sinRed(j) || j.mensaje || 'No se pudo ingresar. Probá de nuevo.'); return; }
-      if (j.rol!==ROL_PAGINA){ ingMsg('Tu usuario no tiene acceso al módulo '+(MODO_COM ? 'Comercial' : 'de Finanzas')+'. Para cotizar entrá al cotizador de vendedores.'); return; }
+      if (j.rol!==ROL_PAGINA && !(j.rol==='financiera' && !MODO_COM)){ ingMsg('Tu usuario no tiene acceso al módulo '+(MODO_COM ? 'Comercial' : 'de Finanzas')+'. Para cotizar entrá al cotizador de vendedores.'); return; }
       S = {token:String(j.token), vence:Number(j.vence), usuario:String(j.usuario), nombre:String(j.nombre || j.usuario), rol:String(j.rol), debe:!!j.debeCambiar};
       guardaSesion(); configIngreso = j.config || null; hayConfigIngreso = true;
       if (S.debe){ claveEscrita = c; pintaQuien(); abreIngreso('cambiar'); return; }
@@ -1479,7 +1491,7 @@ function leerParamsForm(){
     ivaBanco:nDec($('p-ivabanco')), percIvaBanco:nDec($('p-percivabanco')),
     iva:nDec($('p-iva')), iibb:nDec($('p-iibb')), tem:nDec($('p-tem')), debcred:nDec($('p-debcred')), percIIBB:nDec($('p-perciibb')),
     plazoSinVal:pm, plazoMax:pm, cuotasSinVal:cm, cuotasMax:cm,
-    anticipoMin:nDec($('p-anticipomin')), vigencia:nEnt($('p-vigencia')), exigirRegistro:$('p-exigir').checked, pdfVendedor:$('p-pdfven').checked, tasasDec:DEC, precioIncluye:$('p-incluye').value, cupo:nEnt($('p-cupo')),
+    anticipoMin:nDec($('p-anticipomin')), vigencia:nEnt($('p-vigencia')), exigirRegistro:$('p-exigir').checked, pdfVendedor:$('p-pdfven').checked, tasasDec:DEC, precioIncluye:$('p-incluye').value, cupo:nEnt($('p-cupo')), dobleFirma:nEnt($('p-doble')),
     prenda:$('p-prenda').checked, prendaSellado:nDec($('p-prendasel')), prendaArancel:nDec($('p-prendaara')), prendaNota:$('p-prendanota').value,
     stock:stockForm, unidades:[], feriados:leeFeriados(), textos:listaTxt('p-textos'), legalOk:$('p-legalok').checked};
 }
@@ -1489,7 +1501,7 @@ function ponerParamsForm(p){
   $('p-ivabanco').value=fNum(p.ivaBanco); $('p-percivabanco').value=fNum(p.percIvaBanco);
   $('p-iva').value=fNum(p.iva); $('p-iibb').value=fNum(p.iibb); $('p-tem').value=fNum(p.tem); $('p-debcred').value=fNum(p.debcred); $('p-perciibb').value=fNum(p.percIIBB);
   $('p-plazomax').value=p.plazoMax; $('p-cuotasmax').value=p.cuotasMax;
-  $('p-anticipomin').value=fNum(p.anticipoMin); $('p-vigencia').value=p.vigencia; $('p-exigir').checked=!!p.exigirRegistro; $('p-pdfven').checked=!!p.pdfVendedor; $('p-incluye').value=p.precioIncluye; $('p-cupo').value=fInt(p.cupo||0);
+  $('p-anticipomin').value=fNum(p.anticipoMin); $('p-vigencia').value=p.vigencia; $('p-exigir').checked=!!p.exigirRegistro; $('p-pdfven').checked=!!p.pdfVendedor; $('p-incluye').value=p.precioIncluye; $('p-cupo').value=fInt(p.cupo||0); $('p-doble').value=fInt(p.dobleFirma||0);
   $('p-prenda').checked=!!p.prenda; $('p-prendasel').value=fNum(p.prendaSellado); $('p-prendaara').value=fNum(p.prendaArancel); $('p-prendanota').value=p.prendaNota;
   stockForm = p.stock.map(function(v){ return copia(v, {}); }); stockMsg = ''; pintaStock();
   $('p-feriados').value=p.feriados.map(function(s){ return fFecha(deIso(s)); }).join('\n');
@@ -1508,7 +1520,7 @@ function sugeridosDesde(prev){
   return norm(o);
 }
 function hayBorrador(){
-  if (!A.editable || !A.listo) return false;
+  if (!A.editable || !A.listo || A.lee) return false;
   var pp = parPublicado(); if (!pp) return true;
   return tocado && JSON.stringify(parForm()) !== JSON.stringify(pp);
 }
@@ -1638,12 +1650,12 @@ function eligeVeh(id){
   vehSel = copia(v, {}); stockStr = null; editado = true; cambio(); pintar();
 }
 function pintaFranja(par, tasa, borr){
-  var l = [], fin = A.esFin;
+  var l = [], fin = A.esFin && !A.lee;
   if (!A.listo) l.push(A.lento ? ['', 'No se pudo leer la tasa del día todavía. Revisá la conexión: la página vuelve a intentar sola en unos minutos. Para probar ahora, tocá «Actualizar» en Mis cotizaciones.'] : ['info', 'Leyendo la tasa del día…']);
   if (A.modo==='sinacceso') l.push(['', 'No se pudo leer la configuración del sistema. Revisá la conexión: la página vuelve a intentar sola.']);
   avisosUsuarios().forEach(function(t){ l.push(['warn', t]); });
   if (A.listo && A.modo!=='sinacceso'){
-    if (!pubOk()) l.push(fin && A.editable ? ['info', A.previa ? 'Esta es la versión 3 del cotizador. Revisá los gastos del banco y los impuestos en el módulo de Finanzas y publicá para habilitar a los vendedores.'
+    if (!pubOk()) l.push(A.lee ? ['', 'Finanzas todavía no publicó la tasa del día. Sin tasa no se pueden emitir cotizaciones.'] : fin && A.editable ? ['info', A.previa ? 'Esta es la versión 3 del cotizador. Revisá los gastos del banco y los impuestos en el módulo de Finanzas y publicá para habilitar a los vendedores.'
         : 'Todavía no hay tasa publicada. Revisá los valores sugeridos del módulo de Finanzas y publicá para habilitar a los vendedores.']
       : ['', 'Finanzas todavía no publicó la tasa del día. Sin tasa no se pueden emitir cotizaciones. Para volver a consultar, tocá «Actualizar» en Mis cotizaciones.']);
     else if (borr) l.push(['info', 'Estás simulando con cambios sin publicar. Los vendedores siguen viendo los valores publicados, y no se pueden emitir cotizaciones hasta publicar o descartar.']);
@@ -1685,9 +1697,12 @@ function pintaFin(par, tasa, borr){
   var sec = $('finanzas'); sec.hidden = !(A.esFin && A.editable);
   if (sec.hidden) return;
   var pct = function(x){ return fNum(Math.round(x*100)/100); };
-  $('fin-modo').textContent = 'Solo lo ve Finanzas';
+  /* Versión 3.9 · Financiera: solo lectura. Los valores quedan a la vista y sin poder editarse; publicar, cambiar y administrar usuarios es de Finanzas. */
+  document.body.classList.toggle('solo-lee', !!A.lee);
+  Array.prototype.forEach.call(sec.querySelectorAll('.fin-tasa input, #g-reparto input, #g-banco input, #g-banco select, #g-imp input, #g-pol input, #g-prenda input, #g-prenda textarea, #g-stock input, #g-listas textarea, #g-legal input, #g-legal textarea'), function(x){ x.disabled = !!A.lee; });
+  $('fin-modo').textContent = A.lee ? 'Financiera · solo lectura: los valores los cambia y los publica Finanzas' : 'Solo lo ven Finanzas y la Financiera';
   $('fin-estado').textContent = !pubOk() ? 'Todavía no hay tasa publicada. Los vendedores no pueden cotizar.'
-    : tasa.txt+'. '+(tasa.nivel==='ok' ? 'Los vendedores cotizan con esta tasa y no pueden cambiarla.' : tasa.nivel==='aviso' ? 'Sigue vigente, pero conviene publicar la de hoy.' : 'Ya no vale: los vendedores no pueden emitir hasta que publiques la de hoy.');
+    : tasa.txt+'. '+(tasa.nivel==='ok' ? 'Los vendedores cotizan con esta tasa y no pueden cambiarla.' : tasa.nivel==='aviso' ? (A.lee ? 'Sigue vigente, pero conviene que Finanzas publique la de hoy.' : 'Sigue vigente, pero conviene publicar la de hoy.') : 'Ya no vale: los vendedores no pueden emitir hasta que '+(A.lee ? 'Finanzas publique' : 'publiques')+' la de hoy.');
   var fs = $('fin-sync'); fs.hidden = !A.sync; fs.textContent = A.sync || '';
   $('fin-borr').hidden = !(borr && pubOk());
   var pf = parForm();
@@ -1696,7 +1711,14 @@ function pintaFin(par, tasa, borr){
     + (pf.margen>0 ? ' Además se le cobra un margen de '+fNum(pf.margen)+'% sobre el saldo financiado.' : '');
   var fbt = $('fin-borr-t');
   fbt.textContent = A.migra ? 'Esta versión convierte en topes los valores que antes eran «sin validación especial»: hasta '+pf.cuotasMax+' cheques y '+pf.plazoMax+' días. Revisalos en Política comercial y publicá.'
+    : A.migraDoble ? 'Esta versión suma la doble firma: desde '+f$(pf.dobleFirma)+' de saldo a financiar, una cotización necesita la aprobación de Finanzas y también la de la Financiera. El importe está cargado en Política comercial y empieza a regir cuando publiques. Si no la querés, poné 0 y publicá, o tocá «Descartar».'
     : 'Hay cambios sin publicar. Los vendedores siguen viendo los valores publicados.';
+  /* Versión 3.9 · doble firma: qué rige hoy (lo publicado) y con cuántos usuarios cuenta la Financiera. */
+  var dpub = pubOk() && A.int && Number(A.int.dobleFirma)>0 ? Math.round(Number(A.int.dobleFirma)) : 0, dt = $('fin-doble-t'), nfa = A.usuAviso ? A.usuAviso.financieras : undefined;
+  dt.hidden = false;
+  dt.textContent = (dpub ? 'Doble firma vigente: desde '+f$(dpub)+' de saldo a financiar hacen falta la aprobación de Finanzas y la de la Financiera.' : 'Hoy no rige la doble firma: cualquier cotización se aprueba con una sola aprobación, de Finanzas o de la Financiera.')
+    +(nfa===undefined ? '' : nfa===0 ? ' La Financiera todavía no tiene usuarios activos.' : nfa===1 ? ' La Financiera tiene 1 usuario activo.' : ' La Financiera tiene '+nfa+' usuarios activos.')
+    +(!A.lee && pf.dobleFirma!==dpub ? ' Cargado, sin publicar: '+(pf.dobleFirma ? 'desde '+f$(pf.dobleFirma)+'.' : 'sin doble firma.') : '');
   var fer = pf.feriados, ult = fer.length ? fFecha(deIso(fer[fer.length-1])) : '';
   $('fin-fer-t').textContent = (fer.length ? fer.length+' feriados cargados, el último el '+ult+'. Después de esa fecha solo se corren sábados y domingos.' : 'Sin feriados cargados: solo se corren sábados y domingos.')
     + (ferMal ? ' Hay '+ferMal+' fecha(s) que no se pudieron leer.' : '');
@@ -1932,10 +1954,24 @@ function estadoDe(rec){
   if (e==='aprobada') return rec.com==='autorizada' ? 'autorizada' : rec.com==='no_autorizada' ? 'noautorizada' : vencio ? 'sinautorizar' : 'aprobada';
   return e;
 }
+/* Versión 3.9 · firmas. rec.firmas (solo en los módulos internos) dice quién aprobó: {area, doble, umbral, f:[{a, por, ts}]}. Con doble firma, la
+   cotización sigue pendiente hasta que aprueban Finanzas y la Financiera. faltaDe: qué sector falta ('' si no falta ninguno o no hay doble firma). */
+var SECTOR = {finanzas:'Finanzas', financiera:'Financiera'}, DEL_SECTOR = {finanzas:'Finanzas', financiera:'la Financiera'};
+function firmasDe(rec){ var f = rec && rec.firmas; return f && typeof f==='object' && Array.isArray(f.f) ? f.f.filter(function(x){ return x && x.por && SECTOR[x.a]; }) : []; }
+function faltaDe(rec){
+  var f = rec && rec.firmas, l = firmasDe(rec);
+  if (!f || f.doble!==true || ['aprobada','observada','rechazada'].indexOf(rec.estado)>=0 || l.length!==1) return '';
+  return l[0].a==='finanzas' ? 'financiera' : 'finanzas';
+}
+/* Quién dio la aprobación financiera de una cotización aprobada: Finanzas, la Financiera o los dos. Sin firmas guardadas (todo lo anterior a la 3.9), Finanzas. */
+function aproboDe(rec){
+  var l = firmasDe(rec), fi = l.some(function(x){ return x.a==='finanzas'; }), fa = l.some(function(x){ return x.a==='financiera'; });
+  return fi && fa ? 'Finanzas y la Financiera' : fa ? 'la Financiera' : 'Finanzas';
+}
 /* Lo que se registra de cada cotización emitida: la operación, la unidad del listado, los cheques y los valores con los que se calculó. */
 function armaRegistro(r, emitida){
   var op = r.op, par = r.par, c = function(s,n){ return String(s||'').slice(0,n); }, vh = op.veh ? M.normStock([op.veh])[0] || null : null;
-  return {v:3, pv:38, numero:r.numero, ts:emitida.toISOString(), tsNum:emitida.getTime(), vence:emitida.getTime()+864e5, configId:(abierta && abierta.configId) || (A.pub && (A.pub.id || A.pub.publicada)) || '',
+  return {v:3, pv:39, numero:r.numero, ts:emitida.toISOString(), tsNum:emitida.getTime(), vence:emitida.getTime()+864e5, configId:(abierta && abierta.configId) || (A.pub && (A.pub.id || A.pub.publicada)) || '',
     vendedor:c(op.vendedor,80), cliente:c(op.cliente,120), doc:c(op.doc,20), empresa:c(op.empresa,80), unidad:c(op.unidad,60), detalle:c(op.detalle,120), veh:vh,
     importe:r.P, anticipo:r.A, saldo:r.S, forma:r.forma, modo:op.modo, tipo:'iguales', origen:op.origen,
     terceros:(op.terceros||[]).slice(0,TERCEROS_MAX).map(function(t){ return {n:c(t.n,80), c:c(t.c,11)}; }),
@@ -1953,7 +1989,14 @@ function itemReg(rec, modo, lista){
   var sig = (lista||[]).filter(function(x){ return !!x.reemplaza && x.reemplaza===rec.numero; })[0];
   var ant = rec.reemplaza ? (lista||[]).filter(function(x){ return x.numero===rec.reemplaza; })[0] : null;
   cab.appendChild(el('b','',rec.numero||'—'));
-  var est = el('span','reg-est'); est.appendChild(el('span','pill '+ETIQ[e].c, ETIQ[e].t)); if (sig) est.appendChild(el('span','pill gris','Reemplazada')); cab.appendChild(est); it.appendChild(cab);
+  /* El vendedor ve siempre «Finanzas» como nombre de la aprobación financiera. En los módulos internos (versión 3.9) la etiqueta dice qué sector aprobó. */
+  var etq = ETIQ[e].t, falta = '', sector = 'Finanzas';
+  if (modo && e==='aprobada') etq = 'Aprobada por '+aproboDe(rec)+' · falta Comercial';
+  if (modo==='fin' && e==='pendiente') falta = faltaDe(rec);
+  if (rec.firmas && rec.firmas.area==='financiera') sector = 'Financiera';
+  var est = el('span','reg-est'); est.appendChild(el('span','pill '+ETIQ[e].c, etq)); if (sig) est.appendChild(el('span','pill gris','Reemplazada'));
+  if (falta) est.appendChild(el('span','pill warn','Falta '+DEL_SECTOR[falta]));
+  cab.appendChild(est); it.appendChild(cab);
   it.appendChild(el('p','reg-dat', (rec.cliente||'Cliente sin cargar')+' · '+(rec.detalle||rec.unidad||'—')));
   var maxd = ch.reduce(function(m,c){ return Math.max(m,c.d||0); },0);
   it.appendChild(el('p','reg-num', 'Emitida '+(rec.tsNum?fFechaHora(new Date(rec.tsNum)):'—')+(rec.vendedor?' · '+rec.vendedor:'')+' · saldo '+f$(rec.saldo||0)+' · '+ch.length+(ch.length===1?' cheque':' cheques')+' por '+f$c(rec.total||0)
@@ -1971,12 +2014,17 @@ function itemReg(rec, modo, lista){
     it.appendChild(el('p', modo==='com' ? 'reg-costo' : 'reg-num', 'Costo para la empresa '+f$(c)+(rec.importe>0 ? ' ('+fPct(c/rec.importe)+' del importe)' : '')
       +(modo==='fin' ? ' · tasa '+fPct((rec.tna||0)/100)+' · bonificación '+fNum(Math.round((rec.bonif||0)*100)/100)+'% de tasa y '+fNum(rec.gastosAGN||0)+'% de gastos'
         : ' · importe '+f$(rec.importe||0)+' · anticipo '+(rec.importe>0 ? fPctA((rec.anticipo||0)/rec.importe) : '—')+' · costo financiero del cliente '+f$c(rec.costoCliente||0))));
-    if (rec.revisadaPor) it.appendChild(el('p','reg-num', 'Finanzas: revisada por '+rec.revisadaPor+(rec.revisada ? ' el '+fFechaHora(new Date(rec.revisada)) : '')+' · Nosis '+(rec.nosisFin==='apto' ? 'apto' : rec.nosisFin==='no' ? 'no apto' : 'sin verificar')));
+    if (rec.revisadaPor) it.appendChild(el('p','reg-num', sector+': revisada por '+rec.revisadaPor+(rec.revisada ? ' el '+fFechaHora(new Date(rec.revisada)) : '')+' · Nosis '+(rec.nosisFin==='apto' ? 'apto' : rec.nosisFin==='no' ? 'no apto' : 'sin verificar')));
+    /* Versión 3.9: con doble firma, quién aprobó de cada sector y qué falta. El importe desde el que rige lo ve solo el módulo de Finanzas. */
+    var fir = firmasDe(rec), fal = faltaDe(rec);
+    if (rec.firmas && rec.firmas.doble===true && (fir.length || fal)) it.appendChild(el('p','reg-num', 'Doble firma'+(modo==='fin' && rec.firmas.umbral>0 ? ' (saldo a financiar desde '+f$(rec.firmas.umbral)+')' : '')+': '
+      +(fir.length ? 'aprobó '+fir.map(function(x){ return x.por+' ('+SECTOR[x.a]+')'+(x.ts && !isNaN(Date.parse(x.ts)) ? ' el '+fFechaHora(new Date(x.ts)) : ''); }).join(' y ') : 'sin aprobaciones')
+      +(fal ? ' · falta la aprobación de '+DEL_SECTOR[fal] : '')+'.'));
     if (rec.com && rec.comPor) it.appendChild(el('p','reg-num', 'Gerencia Comercial: '+(rec.com==='autorizada' ? 'autorizada' : 'no autorizada')+' por '+rec.comPor+(rec.comFecha ? ' el '+fFechaHora(new Date(rec.comFecha)) : '')));
   }
   if (rec.reemplaza || sig) it.appendChild(el('p','reg-num', (rec.reemplaza ? 'Reemplaza a '+rec.reemplaza+(ant ? ' ('+ETIQ[estadoDe(ant)].t.toLowerCase()+(ant.usuario && rec.usuario && ant.usuario!==rec.usuario ? ', de otro vendedor' : '')+')' : '') : '')+(rec.reemplaza && sig ? ' · ' : '')+(sig ? 'Reemplazada por '+sig.numero : '')));
   if ((rec.alertas||[]).length){ var al = el('div','reg-al'); rec.alertas.forEach(function(t){ al.appendChild(el('span','pill warn',String(t))); }); it.appendChild(al); }
-  if (rec.nota && modo!=='fin') it.appendChild(el('p','reg-nota','Finanzas: '+rec.nota));
+  if (rec.nota && modo!=='fin') it.appendChild(el('p','reg-nota',sector+': '+rec.nota));
   if (rec.comNota && modo!=='com') it.appendChild(el('p','reg-nota','Gerencia Comercial: '+rec.comNota));
   if (modo==='fin'){
     /* Revisión de Finanzas: el Nosis lo verifica Finanzas (no el vendedor) y hace falta que esté apto para aprobar. */
@@ -1987,7 +2035,7 @@ function itemReg(rec, modo, lista){
     inp.type='text'; inp.id='nota-'+rec.numero; inp.maxLength=300; inp.placeholder='Nota para el vendedor (opcional)'; inp.value=rec.nota||''; inp.setAttribute('aria-label','Nota para '+rec.numero);
     ac.appendChild(sn); ac.appendChild(inp);
     [['aprobada','Aprobar'],['observada','Observar'],['rechazada','Rechazar']].forEach(function(b){
-      var bt = el('button','btn sec',b[1]); bt.type='button'; bt.dataset.rev=b[0]; bt.dataset.num=rec.numero; bt.setAttribute('aria-pressed', String(rec.estado===b[0])); ac.appendChild(bt);
+      var bt = el('button','btn sec',b[1]); bt.type='button'; bt.dataset.rev=b[0]; bt.dataset.num=rec.numero; bt.setAttribute('aria-pressed', String(rec.estado===b[0] || (b[0]==='aprobada' && !!falta && falta!==(A.lee ? 'financiera' : 'finanzas')))); ac.appendChild(bt);
     });
     var bh = el('button','btn sec','Condiciones especiales'); bh.type='button'; bh.dataset.habAbre=rec.numero; bh.setAttribute('aria-expanded', String(A.habNum===rec.numero)); ac.appendChild(bh);
     /* Versión 3.7: el PDF de la cotización lo baja Finanzas (el vendedor, solo si Finanzas se lo habilita). */
@@ -2001,8 +2049,9 @@ function itemReg(rec, modo, lista){
       campoH('pm', 'Plazo máximo, días (hasta '+T.plazo+')', String(hab ? hab.plazoMax : pp.plazoMax), 'numeric');
       campoH('cm', 'Cheques, máximo (hasta '+T.cuotas+')', String(hab ? hab.cuotasMax : pp.cuotasMax), 'numeric');
       campoH('am', 'Anticipo mínimo, %', fNum(hab ? hab.anticipoMin : pp.anticipoMin), 'decimal');
-      campoH('ta', 'Tasa del cliente, % TNA', hab && hab.tasa>=0 ? fNum(hab.tasa) : '', 'decimal', 'La publicada: '+fNum(Math.round(pp.tna*(1-pp.bonif/100)*100)/100));
-      fh.appendChild(el('p','', 'Habilita al vendedor a recotizar para este cliente (CUIT '+(rec.doc||'sin cargar')+') con estas condiciones durante 24 horas. La cotización queda observada, con tu nota, y la nueva sale marcada para Finanzas y para la Gerencia Comercial. Hace falta el Nosis apto y una nota. Si dejás la tasa vacía, rige la publicada.'));
+      /* Versión 3.9: la tasa especial la habilita solo Finanzas (es costo de la empresa). La Financiera habilita plazo, cheques y anticipo. */
+      if (!A.lee) campoH('ta', 'Tasa del cliente, % TNA', hab && hab.tasa>=0 ? fNum(hab.tasa) : '', 'decimal', 'La publicada: '+fNum(Math.round(pp.tna*(1-pp.bonif/100)*100)/100));
+      fh.appendChild(el('p','', 'Habilita al vendedor a recotizar para este cliente (CUIT '+(rec.doc||'sin cargar')+') con estas condiciones durante 24 horas. La cotización queda observada, con tu nota, y la nueva sale marcada para Finanzas y para la Gerencia Comercial. Hace falta el Nosis apto y una nota. '+(A.lee ? 'Rige la tasa publicada: una tasa especial la habilita solo Finanzas.' : 'Si dejás la tasa vacía, rige la publicada.')));
       var ah = el('div','acc'), bo = el('button','btn pri','Habilitar por 24 horas'); bo.type='button'; bo.dataset.hab=rec.numero; ah.appendChild(bo); fh.appendChild(ah);
       it.appendChild(fh);
     }
@@ -2216,10 +2265,14 @@ function revisar(num, estado){
   }
   llama('tc-finanzas', {accion:'revisar', numero:num, estado:estado, nota:nota, nosis:nosis}).then(function(j){
     if (j.ok!==true){ if (!caida(j)) toast(sinRed(j) || j.mensaje || 'No se pudo guardar la revisión. Probá de nuevo.', true); return; }
-    rec.estado = estado; rec.nota = nota; rec.nosisFin = nosis; rec.revisadaPor = j.revisadaPor || (S && S.usuario) || ''; rec.revisada = new Date().toISOString();
-    rec.com = ''; rec.comNota = ''; rec.comPor = ''; rec.comFecha = ''; rec.hab = null;
+    /* Versión 3.9: con doble firma, la primera aprobación deja la cotización pendiente; el sistema dice qué sector falta y quién firmó. */
+    var parcial = estado==='aprobada' && j.parcial===true, yo = A.lee ? 'la Financiera' : 'Finanzas', fj = j.firmas && typeof j.firmas==='object' ? j.firmas : null;
+    rec.estado = parcial ? 'pendiente' : estado; rec.nota = nota; rec.nosisFin = nosis; rec.revisadaPor = j.revisadaPor || (S && S.usuario) || ''; rec.revisada = new Date().toISOString();
+    rec.com = ''; rec.comNota = ''; rec.comPor = ''; rec.comFecha = ''; rec.hab = null; rec.firmas = fj;
     pintaRegistro();
-    toast('Cotización '+num+': '+(estado==='aprobada' ? 'aprobada por Finanzas. Ahora la tiene que autorizar la Gerencia Comercial.' : estado==='observada' ? 'observada.' : 'rechazada.')
+    var dos = !!fj && firmasDe({firmas:fj}).length===2;
+    toast('Cotización '+num+': '+(parcial ? 'aprobada por '+yo+'. Es una operación con doble firma: falta la aprobación de '+(DEL_SECTOR[j.falta] || 'el otro sector')+', que recibe el aviso por correo. Hasta entonces sigue pendiente y no pasa a la Gerencia Comercial.'
+        : estado==='aprobada' ? 'aprobada por '+(dos ? 'Finanzas y la Financiera' : yo)+'. Ahora la tiene que autorizar la Gerencia Comercial.' : estado==='observada' ? 'observada.' : 'rechazada.')
       +(estado!=='observada' && !rec.nosisAdj ? ' Falta adjuntar el informe Nosis: es el respaldo de esta decisión.' : ''));
   });
 }
@@ -2244,7 +2297,7 @@ function habilitar(num){
     if (j.ok!==true){ if (!caida(j)) toast(sinRed(j) || j.mensaje || 'No se pudo guardar la habilitación. Probá de nuevo.', true); return; }
     if (!j.hab){ toast('La cotización quedó observada, pero el sistema todavía no acepta condiciones especiales. Avisá a quien mantiene el sistema.', true); cargarRegistro(); return; }
     rec.estado = 'observada'; rec.nota = nota; rec.nosisFin = nosis; rec.revisadaPor = j.revisadaPor || (S && S.usuario) || ''; rec.revisada = new Date().toISOString();
-    rec.com = ''; rec.comNota = ''; rec.comPor = ''; rec.comFecha = ''; rec.hab = j.hab; A.habNum = '';
+    rec.com = ''; rec.comNota = ''; rec.comPor = ''; rec.comFecha = ''; rec.hab = j.hab; A.habNum = ''; rec.firmas = j.firmas && typeof j.firmas==='object' ? j.firmas : null;
     pintaRegistro();
     toast('Cotización '+num+': condiciones especiales habilitadas hasta el '+fFechaHora(new Date(j.hab.hasta))+'. El vendedor recibe el aviso y la recotiza desde «Mis cotizaciones».');
   });
@@ -2261,7 +2314,7 @@ function pintaComercial(){
   var orden = (A.comOrden||[]).filter(function(n){ return !!porNum[n]; });
   A.com.forEach(function(x){ if (orden.indexOf(x.numero)<0) orden.push(x.numero); });
   var pend = A.com.filter(function(x){ return estadoDe(x)==='aprobada'; }).length, ver = Math.min(A.comVer||REG_PASO, orden.length), resta = orden.length-ver;
-  $('com-t').textContent = !A.com.length ? 'No hay operaciones aprobadas por Finanzas para autorizar.'
+  $('com-t').textContent = !A.com.length ? 'No hay operaciones con aprobación financiera para autorizar.'
     : (pend===0 ? 'No hay operaciones esperando tu autorización.' : (pend===1 ? '1 operación espera' : pend+' operaciones esperan')+' tu autorización.')+(A.com.length>pend ? ' Debajo, las que ya resolviste o las que vencieron.' : '');
   orden.slice(0,ver).forEach(function(n){ c.appendChild(itemReg(porNum[n],'com',A.com)); });
   $('com-mas').hidden = resta<=0; $('com-mas-t').textContent = 'Se ven '+ver+' de '+orden.length+'.'; $('b-com-mas').textContent = 'Ver '+Math.min(REG_PASO,resta)+' más';
@@ -2446,11 +2499,15 @@ function avisosUsuarios(){
   if ((u.finSinCorreo||[]).length) l.push((u.finSinCorreo.length===1 ? 'El usuario de Finanzas '+u.finSinCorreo[0]+' no tiene' : 'Los usuarios de Finanzas '+u.finSinCorreo.join(', ')+' no tienen')+' correo cargado: no recibe'+(u.finSinCorreo.length===1 ? '' : 'n')+' el aviso de cada cotización nueva ni las respuestas de los vendedores. Cargalo en Usuarios.');
   if (u.comerciales===0) l.push('Todavía no hay ningún usuario activo de la Gerencia Comercial: las operaciones que apruebes no van a tener quién las autorice. Dalo de alta en Usuarios.');
   else if ((u.comSinCorreo||[]).length) l.push((u.comSinCorreo.length===1 ? 'El usuario de la Gerencia Comercial '+u.comSinCorreo[0]+' no tiene' : 'Los usuarios de la Gerencia Comercial '+u.comSinCorreo.join(', ')+' no tienen')+' correo cargado: no le'+(u.comSinCorreo.length===1 ? '' : 's')+' llega el aviso de operación para autorizar.');
+  /* Versión 3.9 · Financiera: sin correo no recibe los avisos; y con la doble firma vigente, sin usuarios de la Financiera las operaciones grandes no se pueden aprobar. */
+  if ((u.finaSinCorreo||[]).length) l.push((u.finaSinCorreo.length===1 ? 'El usuario de la Financiera '+u.finaSinCorreo[0]+' no tiene' : 'Los usuarios de la Financiera '+u.finaSinCorreo.join(', ')+' no tienen')+' correo cargado: no recibe'+(u.finaSinCorreo.length===1 ? '' : 'n')+' el aviso de cada cotización nueva ni el de las operaciones que esperan su aprobación.'+(A.lee ? ' Pedile a Finanzas que lo cargue.' : ' Cargalo en Usuarios.'));
+  var dv = pubOk() && A.int && Number(A.int.dobleFirma)>0 ? Math.round(Number(A.int.dobleFirma)) : 0;
+  if (dv && u.financieras===0) l.push('La doble firma está vigente (saldo a financiar desde '+f$(dv)+') y la Financiera no tiene ningún usuario activo: esas operaciones no se van a poder aprobar.'+(A.lee ? '' : ' Dá de alta al usuario de la Financiera en Usuarios, o publicá la doble firma en 0.'));
   return l;
 }
 function usuAvisoDe(lista){
   var act = (lista||[]).filter(function(x){ return x.activo; }), sin = function(rol){ return act.filter(function(x){ return x.rol===rol && !x.correo; }).map(function(x){ return x.usuario; }); };
-  return {finSinCorreo:sin('finanzas'), comSinCorreo:sin('comercial'), comerciales:act.filter(function(x){ return x.rol==='comercial'; }).length};
+  return {finSinCorreo:sin('finanzas'), comSinCorreo:sin('comercial'), comerciales:act.filter(function(x){ return x.rol==='comercial'; }).length, finaSinCorreo:sin('financiera'), financieras:act.filter(function(x){ return x.rol==='financiera'; }).length};
 }
 /* --- Finanzas 3.4: reporte en Excel por período. Se arma acá, sin librerías externas: un .xlsx es un ZIP con hojas en XML. ---
    Tres hojas: Resumen (indicadores y aperturas), Cotizaciones (una fila por cotización) y Cheques (una fila por cheque).
@@ -2902,7 +2959,7 @@ function periodoTablero(cual){
   $('tab-desde').value = aIso(d); $('tab-hasta').value = aIso(h);
 }
 /* --- Finanzas: usuarios. Altas, cambios, contraseñas provisorias y bajas; todo queda guardado en el sistema (n8n) --- */
-var ROLES = {vendedor:'Vendedor', finanzas:'Finanzas', comercial:'Gerencia Comercial'};
+var ROLES = {vendedor:'Vendedor', finanzas:'Finanzas', financiera:'Financiera', comercial:'Gerencia Comercial'};
 var usuEdit = null;
 /* Contraseña provisoria fácil de dictar: sin letras ni números que se confundan. La persona la cambia al ingresar por primera vez. */
 function claveNueva(){
@@ -2914,8 +2971,8 @@ function claveNueva(){
 function pintaUsuarios(){
   if (!A.usu) return;
   var c = $('usu'); c.textContent = '';
-  var act = A.usu.filter(function(u){ return u.activo; }).length, fz = A.usu.filter(function(u){ return u.activo && u.rol==='finanzas'; }).length, gc = A.usu.filter(function(u){ return u.activo && u.rol==='comercial'; }).length;
-  $('usu-t').textContent = (A.usu.length===1 ? '1 usuario' : A.usu.length+' usuarios')+': '+act+(act===1 ? ' activo' : ' activos')+', '+fz+' de Finanzas y '+gc+' de la Gerencia Comercial. Solo los activos pueden ingresar.';
+  var act = A.usu.filter(function(u){ return u.activo; }).length, fz = A.usu.filter(function(u){ return u.activo && u.rol==='finanzas'; }).length, gc = A.usu.filter(function(u){ return u.activo && u.rol==='comercial'; }).length, fa = A.usu.filter(function(u){ return u.activo && u.rol==='financiera'; }).length;
+  $('usu-t').textContent = (A.usu.length===1 ? '1 usuario' : A.usu.length+' usuarios')+': '+act+(act===1 ? ' activo' : ' activos')+', '+fz+' de Finanzas, '+fa+' de la Financiera y '+gc+' de la Gerencia Comercial. Solo los activos pueden ingresar.';
   A.usu.forEach(function(u){
     var it = el('div','reg-item'), cab = el('div','reg-cab'), ps = el('div','reg-al'), propio = !!S && u.usuario===S.usuario;
     cab.appendChild(el('b','',u.usuario));
@@ -2950,7 +3007,7 @@ function abreUsuario(u, conClave){
   $('u-clave-l').textContent = u ? 'Contraseña provisoria nueva (vacío: no cambia)' : 'Contraseña provisoria';
   ['u-clave','b-usu-gen','u-rol','u-activo'].forEach(function(id){ $(id).disabled = propio; });
   $('usu-form-t').textContent = propio ? 'Es tu usuario: podés cambiar el nombre y el correo. Tu contraseña se cambia con «Cambiar contraseña», arriba.'
-    : 'Vendedor: cotiza y ve sus cotizaciones. Finanzas: además parametriza, revisa las cotizaciones y da usuarios. Gerencia Comercial: autoriza, desde su propio módulo, las operaciones que Finanzas aprobó. A Finanzas y a la Gerencia Comercial cargales el correo: ahí reciben los avisos. Pasale a la persona el usuario y la contraseña provisoria: la primera vez que ingrese, el sistema le pide que elija una propia.';
+    : 'Vendedor: cotiza y ve sus cotizaciones. Finanzas: además parametriza, publica, revisa las cotizaciones y da usuarios. Financiera: entra a este mismo módulo, ve toda la información, baja los reportes y aprueba, observa o rechaza cotizaciones, pero no publica, no cambia valores y no administra usuarios. Gerencia Comercial: autoriza, desde su propio módulo, las operaciones que ya tienen la aprobación financiera. A Finanzas, a la Financiera y a la Gerencia Comercial cargales el correo: ahí reciben los avisos. Pasale a la persona el usuario y la contraseña provisoria: la primera vez que ingrese, el sistema le pide que elija una propia.';
   $('usu-form').hidden = false; $('usu-aviso').hidden = true;
   try{ (u ? $('u-nombre') : $('u-usuario')).focus(); }catch(e){}
 }
@@ -3228,7 +3285,7 @@ function alPdf(){
 
 /* ---------- Finanzas: publicar, descartar, datos ---------- */
 function publicar(){
-  if (!A.editable) return;
+  if (!A.editable || A.lee) return;
   var p = parForm();
   if (!(p.tna>0)){ toast('Cargá la tasa del día antes de publicar.', true); return; }
   /* Versión 3.8: si la cotización va a informar los gastos de prenda aparte, la leyenda del precio no puede decir que están incluidos. */
@@ -3237,6 +3294,7 @@ function publicar(){
   var pub = {}, int = {};
   Object.keys(M.SUG).forEach(function(k){ (CLAVES_INT.indexOf(k)>=0 ? int : pub)[k] = p[k]; });
   pub.pdfVendedor = p.pdfVendedor===true;
+  int.dobleFirma = p.dobleFirma;   /* versión 3.9: dato interno, viaja con el cupo */
   pub.prenda = p.prenda===true; pub.prendaSellado = p.prendaSellado; pub.prendaArancel = p.prendaArancel; pub.prendaNota = p.prendaNota;
   var bs = [$('b-publicar'), $('b-publicar2')], on = function(x){ bs.forEach(function(b){ b.disabled = x; }); };
   on(true);
@@ -3244,7 +3302,7 @@ function publicar(){
   llama('tc-finanzas', {accion:'publicar', config:pub, interno:int}).then(function(j){
     on(false);
     if (j.ok!==true || !j.config || j.config.v!==3){ if (!caida(j)) toast(sinRed(j) || j.mensaje || 'No se pudo publicar. Probá de nuevo.', true); return; }
-    A.pub = j.config; A.int = j.interno && typeof j.interno==='object' ? j.interno : int; A.previa = null; tocado = false; tnaVista = p.tna; A.migra = false;
+    A.pub = j.config; A.int = j.interno && typeof j.interno==='object' ? j.interno : int; A.previa = null; tocado = false; tnaVista = p.tna; A.migra = false; A.migraDoble = false;
     var h = new Date(j.config.publicada);
     /* El sistema avisa a los cotizadores abiertos que hay una publicación nueva. Si ese aviso falla, la tasa igual quedó publicada:
        los vendedores la reciben al ingresar, al emitir o al tocar «Actualizar», y ninguna cotización sale con la tasa anterior. */
@@ -3256,14 +3314,17 @@ function publicar(){
     toast('Tasa del día publicada: '+fPct(p.tna/100)+' TNA.'+(sinStock ? ' Atención: no hay unidades habilitadas, así que los vendedores no pueden emitir. Cargá los listados y publicá de nuevo.' : '')+(avisoFallo ? ' No se pudo avisar a los cotizadores abiertos: mirá el detalle en el módulo.' : ''), avisoFallo || sinStock);
   });
 }
-function descartar(){ tocado = false; A.migra = false; ponerParamsForm(parPublicado() || sugeridosDesde(A.previa)); cambio(); pintar(); toast('Se descartaron los cambios sin publicar.'); }
+function descartar(){ if (A.lee) return; tocado = false; A.migra = false; A.migraDoble = false; ponerParamsForm(parPublicado() || sugeridosDesde(A.previa)); cambio(); pintar(); toast('Se descartaron los cambios sin publicar.'); }
 function tomaPub(d){ if (d && d.v===3){ A.pub = d; A.previa = null; } else { A.pub = null; A.previa = d || null; } }
 function alLlegarConfig(){
   if (A.editable && !tocado){
     var pp = parPublicado();
     ponerParamsForm(pp || sugeridosDesde(A.previa));
     /* Publicación anterior a la versión 3.5: lo que era «sin validación especial» pasa a ser el tope. Queda como cambio sin publicar, para que Finanzas lo revise. */
-    if (pp && (pp.cuotasSinVal<pp.cuotasMax || pp.plazoSinVal<pp.plazoMax)){ $('p-cuotasmax').value = pp.cuotasSinVal; $('p-plazomax').value = pp.plazoSinVal; tocado = true; A.migra = true; }
+    if (pp && !A.lee && (pp.cuotasSinVal<pp.cuotasMax || pp.plazoSinVal<pp.plazoMax)){ $('p-cuotasmax').value = pp.cuotasSinVal; $('p-plazomax').value = pp.plazoSinVal; tocado = true; A.migra = true; }
+    /* Versión 3.9 · doble firma: si lo publicado todavía no trae ese dato (se publicó con una versión anterior), el formulario arranca con el
+       importe sugerido y queda como cambio sin publicar, para que Finanzas lo revise: rige recién cuando publica. */
+    if (pp && !A.lee && !(A.int && A.int.dobleFirma!==undefined && A.int.dobleFirma!==null)){ $('p-doble').value = fInt(DOBLE_SUG); tocado = true; A.migraDoble = true; }
   }
   var t = pubOk() ? norm(A.pub).tna : null;
   if (t !== null) tnaVista = t;
@@ -3287,11 +3348,11 @@ function cargarConfigFin(){
 }
 function iniciarDatos(){
   if (MODO_COM){ A.modo = 'n8n'; A.listo = true; A.com = null; $('com-l').textContent = ''; cargarComercial(); return; }
-  A.modo = 'n8n'; A.esFin = true; A.editable = true; A.listo = false; A.reg = null; A.usu = null; A.usuAviso = null; A.migra = false; tocado = false;
+  A.modo = 'n8n'; A.esFin = true; A.editable = true; A.lee = !!S && S.rol==='financiera'; A.listo = false; A.reg = null; A.usu = null; A.usuAviso = null; A.migra = false; A.migraDoble = false; tocado = false;
   $('usu-form').hidden = true; $('usu-aviso').hidden = true; $('usu').textContent = ''; $('reg').textContent = ''; $('tab').hidden = true; $('tab').textContent = '';
   cargarConfigFin();
   if ($('g-reg').open) cargarRegistro();
-  if ($('g-usu').open) cargarUsuarios();
+  if ($('g-usu').open && !A.lee) cargarUsuarios();
 }
 
 /* ---------- eventos ---------- */
@@ -3359,14 +3420,14 @@ function iniciar(){
   });
 
   /* módulo de Finanzas */
-  var alEditar = function(e){ if (e.target && /^p-/.test(e.target.id||'')){ tocado = true; pintar(); } };
+  var alEditar = function(e){ if (A.lee) return; if (e.target && /^p-/.test(e.target.id||'')){ tocado = true; pintar(); } };
   $('finanzas').addEventListener('input', alEditar);
   $('finanzas').addEventListener('change', alEditar);
   $('b-publicar').addEventListener('click', publicar);
   $('b-publicar2').addEventListener('click', publicar);
   $('b-descartar').addEventListener('click', descartar);
-  $('b-reset').addEventListener('click', function(){ var s = norm(SUG), a = parForm(); s.tna = a.tna; s.stock = a.stock; s.cupo = a.cupo; s.pdfVendedor = a.pdfVendedor; s.prenda = a.prenda; s.textos = textosSug(a.prenda); if (a.prenda) s.precioIncluye = INCLUYE_SUG; ponerParamsForm(s); tocado = true; pintar(); toast('Valores sugeridos cargados, sin tocar la tasa ni las unidades habilitadas. Revisalos y publicá.'); });
-  miles($('p-cupo'));
+  $('b-reset').addEventListener('click', function(){ if (A.lee) return; var s = norm(SUG), a = parForm(); s.tna = a.tna; s.stock = a.stock; s.cupo = a.cupo; s.dobleFirma = a.dobleFirma; s.pdfVendedor = a.pdfVendedor; s.prenda = a.prenda; s.textos = textosSug(a.prenda); if (a.prenda) s.precioIncluye = INCLUYE_SUG; ponerParamsForm(s); tocado = true; pintar(); toast('Valores sugeridos cargados, sin tocar la tasa ni las unidades habilitadas. Revisalos y publicá.'); });
+  miles($('p-cupo')); miles($('p-doble'));
   /* unidades habilitadas */
   $('b-stock-arch').addEventListener('click', function(){ $('stock-arch').click(); });
   $('stock-arch').addEventListener('change', function(){ var inp = this; cargaStock(inp.files).then(function(){ inp.value = ''; }, function(){ inp.value = ''; toast('No se pudieron leer los archivos. Probá de nuevo.', true); }); });
@@ -3424,7 +3485,7 @@ function iniciar(){
     try{ if (A.habNum) $('hab-pm-'+n).focus(); }catch(x){}
   });
   /* usuarios */
-  $('g-usu').addEventListener('toggle', function(){ if (this.open && !A.usu) cargarUsuarios(); });
+  $('g-usu').addEventListener('toggle', function(){ if (this.open && !A.usu && !A.lee) cargarUsuarios(); });
   $('b-usu-act').addEventListener('click', function(){ cargarUsuarios(); });
   $('b-usu-nuevo').addEventListener('click', function(){ abreUsuario(null, false); });
   $('b-usu-gen').addEventListener('click', function(){ $('u-clave').value = claveNueva(); });

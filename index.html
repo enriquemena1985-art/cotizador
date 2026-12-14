@@ -968,7 +968,7 @@ return {SUG:SUG, FER_SUG:FER_SUG, CLAVES_INT:CLAVES_INT, norm:norm, ivaDe:ivaDe,
 'use strict';
 var $ = function(id){ return document.getElementById(id); };
 var M = window.TCMotor;   /* motor de cálculo: el mismo archivo en la página de Finanzas y en la del vendedor */
-var VERSION = 'Versión 3.8 · 08-12-2026';
+var VERSION = 'Versión 3.9 · 13-12-2026';
 var LS_VEND = 'tc_vendedor_v1';
 /* AVISO_URL: archivo público que sólo dice que hubo una publicación (número y hora). No lleva la tasa ni ningún valor:
    esos datos se piden al sistema con la sesión abierta y quedan guardados en este navegador mientras dura la sesión. */
@@ -1057,7 +1057,7 @@ var hoy0 = function(){ var d=new Date(); return new Date(d.getFullYear(),d.getMo
 /* ---------- estado ---------- */
 /* A: de dónde salen la tasa y los parámetros, y qué puede hacer quien mira.
    Finanzas: 'n8n' = configuración leída del sistema. Vendedor: 'web' = tasa publicada; demo = valores de ejemplo incluidos en el archivo. */
-var A = {modo:'', listo:false, lento:false, esFin:false, editable:false, pub:null, int:null, previa:null, demo:false, sync:'', mias:[], reg:null, usu:null};
+var A = {modo:'', listo:false, lento:false, esFin:false, editable:false, lee:false, pub:null, int:null, previa:null, demo:false, sync:'', mias:[], reg:null, usu:null};
 var numero = nuevoNumero(), emitidaFija = null, rev = 0, ultimo = null, editado = false, toastT = null, miniOk = false, hojaLejos = false;
 /* Trazabilidad (versión 3.3). fija: la cotización emitida o abierta que está en pantalla con su número. base: la cotización a la que reemplaza la
    próxima que se emita, si es para el mismo cliente. abierta: una cotización traída del sistema, que se ve y se descarga con las condiciones con
@@ -1144,7 +1144,7 @@ function abreIngreso(modo, msg, bien){
 function cierraIngreso(){ $('ingreso').hidden = true; document.body.classList.remove('sin-sesion'); claveEscrita = ''; ingModo = 'ingresar'; }
 function pintaQuien(){
   $('quien').hidden = !S; $('q-nombre').textContent = S ? (S.nombre || S.usuario) : '—';
-  $('q-fin').hidden = !(S && S.rol==='finanzas'); $('q-com').hidden = !(S && S.rol==='comercial');
+  $('q-fin').hidden = !(S && (S.rol==='finanzas' || S.rol==='financiera')); $('q-com').hidden = !(S && S.rol==='comercial');
 }
 function cierraLocal(msg, bien){
   S = null; try{ almacen().removeItem(LS_SES); }catch(e){}
@@ -1339,11 +1339,11 @@ function eligeVeh(id){
   vehSel = copia(v, {}); stockStr = null; editado = true; cambio(); pintar();
 }
 function pintaFranja(par, tasa, borr){
-  var l = [], fin = A.esFin;
+  var l = [], fin = A.esFin && !A.lee;
   if (!A.listo) l.push(A.lento ? ['', 'No se pudo leer la tasa del día todavía. Revisá la conexión: la página vuelve a intentar sola en unos minutos. Para probar ahora, tocá «Actualizar» en Mis cotizaciones.'] : ['info', 'Leyendo la tasa del día…']);
   if (A.demo) l.push(['warn', 'Página de demostración: usa valores de ejemplo y las cotizaciones no quedan registradas. No sirve para operar.']);
   if (A.listo && A.modo!=='sinacceso'){
-    if (!pubOk()) l.push(fin && A.editable ? ['info', A.previa ? 'Esta es la versión 3 del cotizador. Revisá los gastos del banco y los impuestos en el módulo de Finanzas y publicá para habilitar a los vendedores.'
+    if (!pubOk()) l.push(A.lee ? ['', 'Finanzas todavía no publicó la tasa del día. Sin tasa no se pueden emitir cotizaciones.'] : fin && A.editable ? ['info', A.previa ? 'Esta es la versión 3 del cotizador. Revisá los gastos del banco y los impuestos en el módulo de Finanzas y publicá para habilitar a los vendedores.'
         : 'Todavía no hay tasa publicada. Revisá los valores sugeridos del módulo de Finanzas y publicá para habilitar a los vendedores.']
       : ['', 'Finanzas todavía no publicó la tasa del día. Sin tasa no se pueden emitir cotizaciones. Para volver a consultar, tocá «Actualizar» en Mis cotizaciones.']);
     else if (borr) l.push(['info', 'Estás simulando con cambios sin publicar. Los vendedores siguen viendo los valores publicados, y no se pueden emitir cotizaciones hasta publicar o descartar.']);
@@ -1556,7 +1556,7 @@ function estadoDe(rec){
 /* Lo que se registra de cada cotización emitida: la operación, la unidad del listado, los cheques y los valores con los que se calculó. */
 function armaRegistro(r, emitida){
   var op = r.op, par = r.par, c = function(s,n){ return String(s||'').slice(0,n); }, vh = op.veh ? M.normStock([op.veh])[0] || null : null;
-  return {v:3, pv:38, numero:r.numero, ts:emitida.toISOString(), tsNum:emitida.getTime(), vence:emitida.getTime()+864e5, configId:(abierta && abierta.configId) || (A.pub && (A.pub.id || A.pub.publicada)) || '',
+  return {v:3, pv:39, numero:r.numero, ts:emitida.toISOString(), tsNum:emitida.getTime(), vence:emitida.getTime()+864e5, configId:(abierta && abierta.configId) || (A.pub && (A.pub.id || A.pub.publicada)) || '',
     vendedor:c(op.vendedor,80), cliente:c(op.cliente,120), doc:c(op.doc,20), empresa:c(op.empresa,80), unidad:c(op.unidad,60), detalle:c(op.detalle,120), veh:vh,
     importe:r.P, anticipo:r.A, saldo:r.S, forma:r.forma, modo:op.modo, tipo:'iguales', origen:op.origen,
     terceros:(op.terceros||[]).slice(0,TERCEROS_MAX).map(function(t){ return {n:c(t.n,80), c:c(t.c,11)}; }),
@@ -1574,7 +1574,10 @@ function itemReg(rec, modo, lista){
   var sig = (lista||[]).filter(function(x){ return !!x.reemplaza && x.reemplaza===rec.numero; })[0];
   var ant = rec.reemplaza ? (lista||[]).filter(function(x){ return x.numero===rec.reemplaza; })[0] : null;
   cab.appendChild(el('b','',rec.numero||'—'));
-  var est = el('span','reg-est'); est.appendChild(el('span','pill '+ETIQ[e].c, ETIQ[e].t)); if (sig) est.appendChild(el('span','pill gris','Reemplazada')); cab.appendChild(est); it.appendChild(cab);
+  /* El vendedor ve siempre «Finanzas» como nombre de la aprobación financiera. En los módulos internos (versión 3.9) la etiqueta dice qué sector aprobó. */
+  var etq = ETIQ[e].t, falta = '', sector = 'Finanzas';
+  var est = el('span','reg-est'); est.appendChild(el('span','pill '+ETIQ[e].c, etq)); if (sig) est.appendChild(el('span','pill gris','Reemplazada'));
+  cab.appendChild(est); it.appendChild(cab);
   it.appendChild(el('p','reg-dat', (rec.cliente||'Cliente sin cargar')+' · '+(rec.detalle||rec.unidad||'—')));
   var maxd = ch.reduce(function(m,c){ return Math.max(m,c.d||0); },0);
   it.appendChild(el('p','reg-num', 'Emitida '+(rec.tsNum?fFechaHora(new Date(rec.tsNum)):'—')+(rec.vendedor?' · '+rec.vendedor:'')+' · saldo '+f$(rec.saldo||0)+' · '+ch.length+(ch.length===1?' cheque':' cheques')+' por '+f$c(rec.total||0)
@@ -1586,7 +1589,7 @@ function itemReg(rec, modo, lista){
   if (usadas) it.appendChild(el('p','reg-num', 'Emitida con condiciones especiales'+(usadas.de ? ' (habilitadas sobre '+usadas.de+')' : '')+': '+espTxt(usadas)+'.'));
   if (rec.reemplaza || sig) it.appendChild(el('p','reg-num', (rec.reemplaza ? 'Reemplaza a '+rec.reemplaza+(ant ? ' ('+ETIQ[estadoDe(ant)].t.toLowerCase()+(ant.usuario && rec.usuario && ant.usuario!==rec.usuario ? ', de otro vendedor' : '')+')' : '') : '')+(rec.reemplaza && sig ? ' · ' : '')+(sig ? 'Reemplazada por '+sig.numero : '')));
   if ((rec.alertas||[]).length){ var al = el('div','reg-al'); rec.alertas.forEach(function(t){ al.appendChild(el('span','pill warn',String(t))); }); it.appendChild(al); }
-  if (rec.nota && modo!=='fin') it.appendChild(el('p','reg-nota','Finanzas: '+rec.nota));
+  if (rec.nota && modo!=='fin') it.appendChild(el('p','reg-nota',sector+': '+rec.nota));
   if (rec.comNota && modo!=='com') it.appendChild(el('p','reg-nota','Gerencia Comercial: '+rec.comNota));
   if (!modo && S && !A.demo){
     var av = el('div','reg-ac'), ba = el('button','btn sec chico','Abrir'); ba.type='button'; ba.dataset.abrir = rec.numero; ba.setAttribute('aria-label','Abrir la cotización '+rec.numero);
