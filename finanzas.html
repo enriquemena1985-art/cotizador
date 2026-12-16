@@ -393,8 +393,9 @@ body:not(.finanzas) .solo-finanzas{display:none!important}
 .vista p{flex:1 1 260px;font-size:13px;color:var(--ink-2);text-wrap:pretty}
 .sin-banda{padding:11px 14px;border:1px solid var(--warn);background:var(--warn-soft);color:var(--warn);border-radius:4px;font-weight:600;font-size:14px}
 .sello-ok{padding:11px 14px;border:1px solid var(--ok);background:var(--ok-soft);color:var(--ok);border-radius:4px;font-weight:600;font-size:14px}
-/* versión 3.10 · formato «solo números»: sin empresa, cliente, vendedor ni unidad, sin leyenda del precio, sin condiciones y sin marca de aprobación */
-.hoja.solo-num #o-empresa,.hoja.solo-num #o-marca-sub,.hoja.solo-num .datos,.hoja.solo-num .incluye,.hoja.solo-num .sello-ok,.hoja.solo-num #s-legal,.hoja.solo-num #o-pr-nota{display:none!important}
+/* versión 3.10 · formato «solo números»: la franja de arriba queda sin leyenda y sin número de cotización; sin empresa, cliente, vendedor ni unidad,
+   sin leyenda del precio, sin condiciones y sin marca de aprobación. La TEA y el CFT van junto a la Tasa Compartida. */
+.hoja.solo-num .marca-t,.hoja.solo-num .cot,.hoja.solo-num .datos,.hoja.solo-num .incluye,.hoja.solo-num .sello-ok,.hoja.solo-num #s-legal,.hoja.solo-num #o-pr-nota{display:none!important}
 .hoja.sin-imp .hoja-val{background:var(--warn-soft);color:var(--warn)}
 .hoy{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px 16px;padding:12px 16px;border:1px solid var(--sky);background:var(--sky-soft);color:var(--sky-ink);border-radius:4px;font-size:14px;font-weight:500}
 .hoy strong{font-family:var(--f-mono);font-weight:600;font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -594,7 +595,7 @@ select.ctl{appearance:auto}
         </div>
         <small id="f-forma"></small></div>
       <p class="nota"><span id="f-topes"></span> Las fechas que caen en sábado, domingo o feriado se corren al día hábil siguiente. El cálculo suma <b id="f-clearing">1 día hábil</b> de acreditación bancaria a cada cheque.</p>
-      <p class="estado" id="f-circuito">El análisis crediticio (Nosis) lo hace Finanzas. La operación queda firme cuando Finanzas la aprueba y la Gerencia Comercial la autoriza: lo ves en «Mis cotizaciones».<span id="f-sinpdf" hidden> El PDF para el cliente lo entrega Finanzas.</span><span id="f-solonum" hidden> Por ahora la cotización sale en formato «solo números»: lleva los importes, los cheques y la tasa, sin empresa, sin cliente y sin condiciones.</span></p>
+      <p class="estado" id="f-circuito">El análisis crediticio (Nosis) lo hace Finanzas. La operación queda firme cuando Finanzas la aprueba y la Gerencia Comercial la autoriza: lo ves en «Mis cotizaciones».<span id="f-sinpdf" hidden> El PDF para el cliente lo entrega Finanzas.</span><span id="f-solonum" hidden> Por ahora la cotización sale en formato «solo números»: lleva los importes, los cheques y las tasas (Tasa Compartida, TEA y CFT), sin empresa, sin cliente, sin número de cotización y sin condiciones. El número queda para uso interno: lo ves en «Mis cotizaciones».</span></p>
     </section>
   </form>
 
@@ -656,7 +657,7 @@ select.ctl{appearance:auto}
             <dt id="o-imp-rot">Impuestos</dt><dd id="o-imp">$ 0</dd>
             <dt class="sub"><span id="o-costo-rot">Costo financiero total</span><span id="o-costo-pct"></span></dt><dd class="sub" id="o-costo">$ 0</dd>
           </dl>
-          <div class="tasas una">
+          <div class="tasas una" id="o-tasas">
             <div><span>Tasa Compartida</span><strong id="o-tnac">—</strong><em>nominal anual adelantada</em></div>
           </div>
           <p class="nota" id="o-sistema">—</p>
@@ -814,7 +815,7 @@ select.ctl{appearance:auto}
           <label class="marca-ok ancho" for="p-legalok"><input type="checkbox" id="p-legalok"><span>Textos validados por el asesor legal</span></label>
         </div>
         <p class="param-n" id="fin-legal-n" hidden></p>
-        <div class="param-pie"><p>Estos textos salen en pantalla y en el PDF que firma el cliente <b>solo cuando están validados</b>. Mientras «Textos validados por el asesor legal» esté sin tildar, la cotización sale en formato «solo números»: lleva «Tasa Compartida», el número, la validez de 24 horas, los cheques y los importes, sin Grupo AGN, sin la empresa que factura, sin cliente, vendedor ni unidad, sin la leyenda del precio, sin estas condiciones y sin firmas. Rige para las cotizaciones emitidas con esa publicación, también al bajarlas después.</p><button type="button" class="btn sec" id="b-textos-sug">Cargar textos sugeridos</button></div>
+        <div class="param-pie"><p>Estos textos salen en pantalla y en el PDF que firma el cliente <b>solo cuando están validados</b>. Mientras «Textos validados por el asesor legal» esté sin tildar, la cotización sale en formato «solo números»: lleva la emisión, la validez de 24 horas, los cheques, los importes y las tasas (Tasa Compartida, TEA y CFT), sin Grupo AGN, sin la empresa que factura, sin número de cotización, sin cliente, vendedor ni unidad, sin la leyenda del precio, sin estas condiciones y sin firmas. Rige para las cotizaciones emitidas con esa publicación, también al bajarlas después.</p><button type="button" class="btn sec" id="b-textos-sug">Cargar textos sugeridos</button></div>
       </details>
 
       <details class="param" id="g-reg">
@@ -1739,8 +1740,9 @@ function pintaFin(par, tasa, borr){
 }
 
 /* Versión 3.10 · formato «solo números». Mientras la publicación con que se emite la cotización no tenga los textos validados por el asesor legal,
-   la hoja del cliente y el PDF llevan solo «Tasa Compartida», el número, la validez de 24 horas y los importes: sin Grupo AGN, sin la empresa que
-   factura, sin cliente, vendedor ni unidad, sin la leyenda del precio, sin condiciones, sin marca de aprobación y sin firmas. Lo decide Finanzas al
+   la hoja del cliente y el PDF llevan solo la emisión, la validez de 24 horas, los importes y las tasas (Tasa Compartida, TEA y CFT): sin Grupo AGN,
+   sin la leyenda «Tasa Compartida» en el encabezado, sin número de cotización (queda para uso interno), sin la empresa que factura, sin cliente,
+   vendedor ni unidad, sin la leyenda del precio, sin condiciones, sin marca de aprobación y sin firmas. Lo decide Finanzas al
    publicar, con la marca «Textos validados por el asesor legal». Una cotización ya emitida conserva el formato de la publicación con que salió. */
 function soloNum(par){ return !(par && par.legalOk===true); }
 /* Versión 3.7 · quién puede bajar el PDF de la cotización. Finanzas, siempre. El vendedor, solo si la publicación vigente lo habilita: si no, «genera»
@@ -1849,7 +1851,7 @@ function pintar(){
   /* hoja para el cliente: solo lo necesario. Las tasas de la operación, los importes y el costo financiero en una línea, con los impuestos aparte. */
   var sn = soloNum(par);
   $('hoja').classList.toggle('solo-num', sn); $('f-solonum').hidden = !sn;
-  $('o-marca').textContent = sn ? 'Tasa Compartida' : 'Grupo AGN';
+  $('o-marca').textContent = sn ? '' : 'Grupo AGN';
   $('o-numero').textContent = numero;
   $('o-empresa').textContent = op.empresa || 'Grupo AGN';
   $('o-emision').textContent = fFechaHora(ahora);
@@ -1884,6 +1886,19 @@ function pintar(){
   $('o-costo-pct').textContent = r.S>0 ? ' · '+pc(v.costo/r.S)+' del saldo financiado' : '';
   $('o-costo').textContent = f$c(v.costo);
   $('o-tnac').textContent = pc(r.rc);
+  /* formato «solo números»: la TEA y el CFT van a la vista, junto a la Tasa Compartida. En la cotización completa siguen dentro de las condiciones,
+     así que esos dos recuadros existen solo en este formato. */
+  var tasas = $('o-tasas'), teaC = $('o-tea-c'), cftC = $('o-cft-c');
+  tasas.classList.toggle('una', !sn);
+  if (!sn){ if (teaC) teaC.remove(); if (cftC) cftC.remove(); }
+  else {
+    if (!teaC){
+      teaC = el('div'); teaC.id = 'o-tea-c'; teaC.appendChild(el('span','','TEA')); teaC.appendChild(el('strong')).id = 'o-tea'; teaC.appendChild(el('em','','tasa efectiva anual')); tasas.appendChild(teaC);
+      cftC = el('div'); cftC.id = 'o-cft-c'; cftC.appendChild(el('span','','CFT')); cftC.appendChild(el('strong')).id = 'o-cft'; cftC.appendChild(el('em')).id = 'o-cft-n'; tasas.appendChild(cftC);
+    }
+    $('o-tea').textContent = pc(r.tea); $('o-cft').textContent = pc(v.cft);
+    $('o-cft-n').textContent = 'costo financiero total efectivo anual'+(sinV ? ', sin impuestos' : r.impuestos>0 ? ', con impuestos' : '');
+  }
   $('o-sistema').textContent = 'Sistema de pago: '+(r.n===1 ? 'un cheque a '+(r.filas[0]?r.filas[0].dias:0)+' días' : r.n+' cheques de igual importe, '+frecT)+'. '
     + (aparte ? 'Los cheques cubren solo el capital: el costo financiero se paga el día de la operación, junto con el anticipo.' : 'Cada cheque incluye capital y costo financiero.')
     + ' Los plazos se cuentan en días corridos desde la emisión de esta cotización.';
@@ -3066,15 +3081,17 @@ function generarPDF(r, emitida){
   var fuente=function(est,t){doc.setFont('helvetica',est);doc.setFontSize(t);};
   var m$=function(n){return '$ '+fDos(n);};
   var op=r.op, L=limpiaPdf, pc=function(x){ return fPct(x, DEC); };
-  /* Versión 3.10 · formato «solo números» (ver soloNum): el documento no nombra a Grupo AGN ni a la empresa, no lleva cliente, vendedor ni unidad,
-     ni la leyenda del precio, ni condiciones, ni marca de aprobación, ni firmas. Tampoco en los datos internos del archivo ni en su nombre. */
+  /* Versión 3.10 · formato «solo números» (ver soloNum): el documento no nombra a Grupo AGN ni a la empresa, no lleva la leyenda «Tasa Compartida»
+     en el encabezado ni el número de cotización, ni cliente, vendedor o unidad, ni la leyenda del precio, ni condiciones, ni marca de aprobación,
+     ni firmas. Tampoco en los datos internos del archivo. Sí lleva la TEA y el CFT, en el detalle. El nombre del archivo conserva el número. */
   var sn = soloNum(r.par);
-  doc.setProperties({title:'Cotización '+r.numero, subject:'Tasa Compartida - Financiación con cheques', author:sn ? 'Tasa Compartida' : 'Grupo AGN'});
+  doc.setProperties(sn ? {title:'Cotización', subject:'Financiación con cheques'} : {title:'Cotización '+r.numero, subject:'Tasa Compartida - Financiación con cheques', author:'Grupo AGN'});
 
   function cabCont(){
     fill(C.night); doc.rect(0,0,W,13,'F'); fill(C.blue); doc.rect(0,13,W,0.9,'F');
-    txt(C.white); fuente('bold',10); doc.text(sn ? 'TASA COMPARTIDA' : 'GRUPO AGN', M, 8.4);
-    txt(C.sky); fuente('normal',8); doc.text((sn ? '' : 'Tasa Compartida · ')+'Cotización N° '+r.numero+' · continuación', W-M, 8.4, {align:'right'});
+    if (sn){ txt(C.sky); fuente('normal',8); doc.text('Continuación', W-M, 8.4, {align:'right'}); return; }
+    txt(C.white); fuente('bold',10); doc.text('GRUPO AGN', M, 8.4);
+    txt(C.sky); fuente('normal',8); doc.text('Tasa Compartida · Cotización N° '+r.numero+' · continuación', W-M, 8.4, {align:'right'});
   }
   function lugar(h,lim){ if (y+h>(lim||282)){ doc.addPage(); cabCont(); y=25; } }
   function titulo(t){ lugar(12); txt(C.blue); fuente('bold',8); doc.text(t.toUpperCase(), M, y); traz(C.line); doc.setLineWidth(0.2); doc.line(M, y+1.8, W-M, y+1.8); y+=7.5; }
@@ -3082,14 +3099,14 @@ function generarPDF(r, emitida){
   /* encabezado */
   fill(C.night); doc.rect(0,0,W,31,'F'); fill(C.blue); doc.rect(0,31,W,1.4,'F');
   fill([31,111,229]); doc.rect(M,8,5.5,11,'F'); fill(C.sky); doc.rect(M+5.5,8,5.5,11,'F');
-  if (sn){ txt(C.white); fuente('bold',19); doc.text('TASA COMPARTIDA', M+15, 16.4); }
-  else {
+  /* en el formato «solo números» la franja oscura queda sin leyenda y sin número */
+  if (!sn){
   txt(C.white); fuente('bold',19); doc.text('GRUPO AGN', M+15, 14.2);
   txt(C.sky); fuente('normal',9.5); doc.text('Tasa Compartida · Financiación con cheques', M+15, 20.2);
-  }
   txt(C.sky); fuente('normal',7.5); doc.text('COTIZACIÓN N°', W-M, 10.5, {align:'right'});
   txt(C.white); fuente('bold',12.5); doc.text(r.numero, W-M, 16.4, {align:'right'});
-  if (!sn){ txt(C.nm); fuente('normal',8); doc.text(L(op.empresa)||'Grupo AGN', W-M, 22.4, {align:'right'}); }
+  txt(C.nm); fuente('normal',8); doc.text(L(op.empresa)||'Grupo AGN', W-M, 22.4, {align:'right'});
+  }
   fill(C.soft); doc.rect(0,32.4,W,10,'F');
   txt(C.navy); fuente('normal',8.5); doc.text('Emitida: '+fFechaHora(emitida), M, 38.6);
   fuente('bold',8.5); doc.text('VÁLIDA POR 24 HORAS · Vence: '+fFechaHora(vence), W-M, 38.6, {align:'right'});
@@ -3176,7 +3193,9 @@ function generarPDF(r, emitida){
   izq.push(['Costo financiero total',m$(r.costoCliente),1]);
   if (aparte) izq.push(['A pagar el día de la operación, con el anticipo',m$(r.pagoAparte)]);
   izq.push(['Total a pagar en cheques',m$(r.totalCheques),1]);
-  var der=[['Tasa Compartida, nominal anual adelantada',pc(r.rc)],['Sistema de pago',r.sistema],['Pagos',r.pagos],['Plazos','Días corridos desde la emisión']];
+  var der=[['Tasa Compartida, nominal anual adelantada',pc(r.rc)]];
+  if (sn) der.push(['Tasa efectiva anual (TEA)',pc(r.tea)], ['Costo financiero total efectivo anual (CFT)'+(r.impuestos>0 ? ', con impuestos' : ''),pc(r.cft)]);
+  der.push(['Sistema de pago',r.sistema],['Pagos',r.pagos],['Plazos','Días corridos desde la emisión']);
   var nf=Math.max(izq.length,der.length), wcol=(CW-8)/2;
   lugar(12+nf*4.7+4);
   titulo('Detalle de la financiación');
@@ -3243,7 +3262,7 @@ function generarPDF(r, emitida){
   var total=doc.getNumberOfPages();
   for (var pg=1; pg<=total; pg++){
     doc.setPage(pg); txt(C.muted); fuente('normal',7);
-    doc.text(sn ? 'Tasa Compartida · Cotización N° '+r.numero+' · Página '+pg+' de '+total : 'Grupo AGN · Tasa Compartida · Cotización N° '+r.numero+' · Documento no válido como factura · Página '+pg+' de '+total, W/2, 290, {align:'center'});
+    doc.text(sn ? 'Página '+pg+' de '+total : 'Grupo AGN · Tasa Compartida · Cotización N° '+r.numero+' · Documento no válido como factura · Página '+pg+' de '+total, W/2, 290, {align:'center'});
   }
   var nombre = 'Cotizacion_'+r.numero+(op.cliente && !sn?'_'+op.cliente.replace(/[^A-Za-z0-9ÁÉÍÓÚÑáéíóúñ]+/g,'_').slice(0,40):'')+'.pdf';
   return {blob:doc.output('blob'), nombre:nombre, vence:vence, paginas:total};
