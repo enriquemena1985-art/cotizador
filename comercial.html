@@ -352,6 +352,10 @@ body:not(.comercial) #comercial{display:none!important}
    los campos quedan a la vista, sin poder editarlos. Lo que cada usuario puede hacer lo decide el sistema (n8n), no esta página. */
 body.solo-lee #b-publicar,body.solo-lee #fin-borr,body.solo-lee #g-usu,body.solo-lee #b-reset,body.solo-lee #b-textos-sug,body.solo-lee #fin-prenda-pie,body.solo-lee #g-stock .acc,body.solo-lee #g-stock .stock-u button{display:none!important}
 body.solo-lee #finanzas .param input:disabled,body.solo-lee #finanzas .param select:disabled,body.solo-lee #finanzas .param textarea:disabled,body.solo-lee #finanzas .fin-tasa input:disabled{opacity:1;cursor:default}
+/* versión 3.11 · mientras el sistema no entregó lo publicado, los valores del módulo de Finanzas quedan en espera: apagados, sin poder tocarlos ni publicarlos.
+   Las cotizaciones emitidas, el tablero y los usuarios no dependen de eso y siguen disponibles. */
+body.fin-espera #finanzas .fin-tasa .campo,body.fin-espera #g-reparto,body.fin-espera #g-banco,body.fin-espera #g-imp,body.fin-espera #g-pol,body.fin-espera #g-prenda,body.fin-espera #g-stock,body.fin-espera #g-listas,body.fin-espera #g-legal{opacity:.55}
+body.fin-espera #g-stock .stock-u button{pointer-events:none}
 
 /* ---------- modo cliente y roles ---------- */
 body.cliente .solo-vendedor,body.cliente .avisos{display:none}
@@ -1223,7 +1227,7 @@ return {SUG:SUG, FER_SUG:FER_SUG, CLAVES_INT:CLAVES_INT, norm:norm, ivaDe:ivaDe,
 'use strict';
 var $ = function(id){ return document.getElementById(id); };
 var M = window.TCMotor;   /* motor de cálculo: el mismo archivo en la página de Finanzas y en la del vendedor */
-var VERSION = 'Versión 3.10 · 15-12-2026';
+var VERSION = 'Versión 3.11 · 24-12-2026';
 var LS_VEND = 'tc_vendedor_v1';
 var CLAVES_INT = M.CLAVES_INT;
 
@@ -1315,6 +1319,10 @@ var hoy0 = function(){ var d=new Date(); return new Date(d.getFullYear(),d.getMo
 /* A: de dónde salen la tasa y los parámetros, y qué puede hacer quien mira.
    Finanzas: 'n8n' = configuración leída del sistema. Vendedor: 'web' = tasa publicada; demo = valores de ejemplo incluidos en el archivo. */
 var A = {modo:'', listo:false, lento:false, esFin:false, editable:false, lee:false, pub:null, int:null, previa:null, demo:false, sync:'', mias:[], reg:null, usu:null};
+/* Versión 3.11 · A.pubLeida: en esta sesión el sistema ya entregó lo publicado. Hasta entonces el módulo de Finanzas no deja editar ni publicar: el
+   formulario todavía tiene los valores sugeridos y ninguna unidad, y publicarlos pisaría la tasa, la política comercial y el listado vigentes.
+   finEspera: con qué estado se dibujó por última vez el recuadro de unidades habilitadas. */
+A.pubLeida = false; var finEspera = null;
 var numero = nuevoNumero(), emitidaFija = null, rev = 0, ultimo = null, editado = false, toastT = null, miniOk = false, hojaLejos = false;
 /* Trazabilidad (versión 3.3). fija: la cotización emitida o abierta que está en pantalla con su número. base: la cotización a la que reemplaza la
    próxima que se emita, si es para el mismo cliente. abierta: una cotización traída del sistema, que se ve y se descarga con las condiciones con
@@ -1523,7 +1531,7 @@ function sugeridosDesde(prev){
   return norm(o);
 }
 function hayBorrador(){
-  if (!A.editable || !A.listo || A.lee) return false;
+  if (!A.editable || !A.listo || A.lee || !A.pubLeida) return false;
   var pp = parPublicado(); if (!pp) return true;
   return tocado && JSON.stringify(parForm()) !== JSON.stringify(pp);
 }
@@ -1531,6 +1539,8 @@ function hayBorrador(){
 function parActual(){
   if (!A.listo) return null;
   var pp = parPublicado();
+  /* Versión 3.11: hasta que el sistema entrega lo publicado no hay valores con los que calcular (los del formulario son los sugeridos). */
+  if (A.esFin && !A.pubLeida) return null;
   if (A.editable && (!pp || tocado)) return parForm();
   return pp;
 }
@@ -1655,7 +1665,7 @@ function eligeVeh(id){
 function pintaFranja(par, tasa, borr){
   var l = [], fin = A.esFin && !A.lee;
   if (!A.listo) l.push(A.lento ? ['', 'No se pudo leer la tasa del día todavía. Revisá la conexión: la página vuelve a intentar sola en unos minutos. Para probar ahora, tocá «Actualizar» en Mis cotizaciones.'] : ['info', 'Leyendo la tasa del día…']);
-  if (A.modo==='sinacceso') l.push(['', 'No se pudo leer la configuración del sistema. Revisá la conexión: la página vuelve a intentar sola.']);
+  if (A.modo==='sinacceso') l.push(['', 'No se pudo leer la configuración del sistema. Revisá la conexión: la página vuelve a intentar sola.'+(A.esFin && !A.pubLeida && !A.lee ? ' Hasta que llegue lo publicado no se puede editar ni publicar.' : '')]);
   avisosUsuarios().forEach(function(t){ l.push(['warn', t]); });
   if (A.listo && A.modo!=='sinacceso'){
     if (!pubOk()) l.push(A.lee ? ['', 'Finanzas todavía no publicó la tasa del día. Sin tasa no se pueden emitir cotizaciones.'] : fin && A.editable ? ['info', A.previa ? 'Esta es la versión 3 del cotizador. Revisá los gastos del banco y los impuestos en el módulo de Finanzas y publicá para habilitar a los vendedores.'
@@ -1670,7 +1680,7 @@ function pintaFranja(par, tasa, borr){
 }
 function pintaCond(par, tasa){
   var caja = $('c-caja'); caja.className = '';
-  if (!par){ $('c-tna').textContent='—'; $('c-cli').textContent='—'; $('c-emp').textContent='—'; $('c-pub').textContent = A.listo ? 'Sin publicar' : 'Leyendo…'; return; }
+  if (!par){ $('c-tna').textContent='—'; $('c-cli').textContent='—'; $('c-emp').textContent='—'; $('c-pub').textContent = !A.listo ? 'Leyendo…' : A.esFin && !A.pubLeida ? 'Sin leer' : 'Sin publicar'; return; }
   var d = par.tna/100, sh = 1-par.bonif/100;
   $('c-tna').textContent = fPct(d)+' TNA';
   $('c-cli').textContent = fPct(d*sh)+' TNA';
@@ -1689,6 +1699,7 @@ function prendaChoques(pf){
 }
 /* Corrige esos textos en el formulario (falta publicar): la leyenda del precio pasa a la sugerida y el párrafo del costo financiero cambia de frase. */
 function prendaCorrige(){
+  if (A.lee || !A.pubLeida) return;
   var pf = parForm(), cambios = 0;
   if (pf.prenda && incluyePrenda(pf.precioIncluye)){ $('p-incluye').value = INCLUYE_SUG; cambios++; }
   var de = pf.prenda ? TXT_TODO : TXT_SALVO, a = pf.prenda ? TXT_SALVO : TXT_TODO, ta = $('p-textos');
@@ -1702,9 +1713,21 @@ function pintaFin(par, tasa, borr){
   var pct = function(x){ return fNum(Math.round(x*100)/100); };
   /* Versión 3.9 · Financiera: solo lectura. Los valores quedan a la vista y sin poder editarse; publicar, cambiar y administrar usuarios es de Finanzas. */
   document.body.classList.toggle('solo-lee', !!A.lee);
-  Array.prototype.forEach.call(sec.querySelectorAll('.fin-tasa input, #g-reparto input, #g-banco input, #g-banco select, #g-imp input, #g-pol input, #g-prenda input, #g-prenda textarea, #g-stock input, #g-listas textarea, #g-legal input, #g-legal textarea'), function(x){ x.disabled = !!A.lee; });
+  /* Versión 3.11 · en espera: mientras el sistema no entregó lo publicado no se puede tocar ni publicar nada. El recuadro de unidades se vuelve a
+     dibujar cuando cambia ese estado, antes de bloquear o soltar los campos (los de cada listado se crean ahí). */
+  var esp = !A.pubLeida && !A.lee, estEsp = A.pubLeida ? 'listo' : A.modo==='sinacceso' ? 'falla' : 'espera';
+  document.body.classList.toggle('fin-espera', esp);
+  if (finEspera !== estEsp){ finEspera = estEsp; pintaStock(); }
+  Array.prototype.forEach.call(sec.querySelectorAll('.fin-tasa input, #g-reparto input, #g-banco input, #g-banco select, #g-imp input, #g-pol input, #g-prenda input, #g-prenda textarea, #g-stock input, #g-listas textarea, #g-legal input, #g-legal textarea'), function(x){ x.disabled = !!A.lee || !A.pubLeida; });
+  /* Los botones que bloquea la espera llevan una marca, para soltar solo esos (el de publicar también se bloquea solo mientras viaja una publicación). */
+  ['b-publicar','b-publicar2','b-descartar','b-reset','b-textos-sug','b-stock-arch','b-stock-vaciar','b-prenda-txt'].forEach(function(id){
+    var b = $(id);
+    if (esp){ if (!b.disabled){ b.disabled = true; b.dataset.espera = '1'; } }
+    else if (b.dataset.espera){ b.disabled = false; delete b.dataset.espera; }
+  });
   $('fin-modo').textContent = A.lee ? 'Financiera · solo lectura: los valores los cambia y los publica Finanzas' : 'Solo lo ven Finanzas y la Financiera';
-  $('fin-estado').textContent = !pubOk() ? 'Todavía no hay tasa publicada. Los vendedores no pueden cotizar.'
+  $('fin-estado').textContent = !A.pubLeida ? (A.modo==='sinacceso' ? 'No se pudo leer lo publicado: la página vuelve a intentar sola cada 20 segundos.' : 'Leyendo lo publicado…')+(A.lee ? '' : ' Hasta que llegue no se puede editar ni publicar.')
+    : !pubOk() ? 'Todavía no hay tasa publicada. Los vendedores no pueden cotizar.'
     : tasa.txt+'. '+(tasa.nivel==='ok' ? 'Los vendedores cotizan con esta tasa y no pueden cambiarla.' : tasa.nivel==='aviso' ? (A.lee ? 'Sigue vigente, pero conviene que Finanzas publique la de hoy.' : 'Sigue vigente, pero conviene publicar la de hoy.') : 'Ya no vale: los vendedores no pueden emitir hasta que '+(A.lee ? 'Finanzas publique' : 'publiques')+' la de hoy.');
   var fs = $('fin-sync'); fs.hidden = !A.sync; fs.textContent = A.sync || '';
   $('fin-borr').hidden = !(borr && pubOk());
@@ -1782,6 +1805,7 @@ function pintar(){
   if (!par){
     $('f-saldo').textContent = f$(Math.max(0, nEnt($('precio'))-nEnt($('antMonto'))));
     $('sin-tasa-t').textContent = A.listo ? 'Todavía no hay tasa del día publicada' : 'Leyendo la tasa del día…';
+    if (A.esFin && A.listo && !A.pubLeida) $('sin-tasa-t').textContent = 'No se pudo leer lo publicado';
     $('avisos').textContent = ''; pintaBoton(null, false); $('b-cliente').disabled = !enCliente; $('vista').hidden = true; $('f-forma').textContent = ''; $('f-antmin').hidden = true; $('f-topes').textContent = '';
     pintaChips(null); miniOk = false; miniPinta(); ultimo = null; return;
   }
@@ -1996,7 +2020,7 @@ function aproboDe(rec){
 /* Lo que se registra de cada cotización emitida: la operación, la unidad del listado, los cheques y los valores con los que se calculó. */
 function armaRegistro(r, emitida){
   var op = r.op, par = r.par, c = function(s,n){ return String(s||'').slice(0,n); }, vh = op.veh ? M.normStock([op.veh])[0] || null : null;
-  return {v:3, pv:310, numero:r.numero, ts:emitida.toISOString(), tsNum:emitida.getTime(), vence:emitida.getTime()+864e5, configId:(abierta && abierta.configId) || (A.pub && (A.pub.id || A.pub.publicada)) || '',
+  return {v:3, pv:311, numero:r.numero, ts:emitida.toISOString(), tsNum:emitida.getTime(), vence:emitida.getTime()+864e5, configId:(abierta && abierta.configId) || (A.pub && (A.pub.id || A.pub.publicada)) || '',
     vendedor:c(op.vendedor,80), cliente:c(op.cliente,120), doc:c(op.doc,20), empresa:c(op.empresa,80), unidad:c(op.unidad,60), detalle:c(op.detalle,120), veh:vh,
     importe:r.P, anticipo:r.A, saldo:r.S, forma:r.forma, modo:op.modo, tipo:'iguales', origen:op.origen,
     terceros:(op.terceros||[]).slice(0,TERCEROS_MAX).map(function(t){ return {n:c(t.n,80), c:c(t.c,11)}; }),
@@ -2471,19 +2495,21 @@ function pintaStock(){
   var c = $('stock-l'); c.textContent = '';
   var grupos = [], por = {};
   stockForm.forEach(function(v){ if (!por[v.g]){ por[v.g] = []; grupos.push(v.g); } por[v.g].push(v); });
-  var n = stockForm.length, p = $('fin-stock-p'); p.textContent = n ? n+(n===1 ? ' unidad' : ' unidades') : 'Sin listado'; p.className = 'pill '+(n ? 'ok' : 'warn');
-  $('stock-t').textContent = stockMsg || (n ? (n===1 ? '1 unidad habilitada' : n+' unidades habilitadas')+' en '+(grupos.length===1 ? '1 listado' : grupos.length+' listados')+'. Para actualizarlas, cargá el Excel nuevo de ese listado.'
+  /* Versión 3.11: sin lo publicado todavía no se sabe si hay listado. «Sin listado» se dice recién cuando el sistema respondió. */
+  var n = stockForm.length, p = $('fin-stock-p'), esp = !A.pubLeida && !n;
+  p.textContent = esp ? (A.modo==='sinacceso' ? 'Sin leer' : 'Leyendo…') : n ? n+(n===1 ? ' unidad' : ' unidades') : 'Sin listado'; p.className = 'pill'+(esp ? '' : n ? ' ok' : ' warn');
+  $('stock-t').textContent = esp ? 'Las unidades habilitadas aparecen cuando el sistema entrega lo publicado.' : stockMsg || (n ? (n===1 ? '1 unidad habilitada' : n+' unidades habilitadas')+' en '+(grupos.length===1 ? '1 listado' : grupos.length+' listados')+'. Para actualizarlas, cargá el Excel nuevo de ese listado.'
     : 'Todavía no hay unidades habilitadas: los vendedores no pueden emitir. Cargá los listados de stock en Excel y publicá.');
   $('b-stock-vaciar').hidden = !n;
   grupos.forEach(function(g, gi){
     var d = el('details','stock-g'), l = por[g], campo = el('div','campo'), lab = el('label','rot','Empresa que factura este listado (sale en «Cheques a la orden de»)'), inp = el('input','ctl');
     d.appendChild(el('summary','', (g || 'Sin listado')+' · '+l.length+(l.length===1 ? ' unidad' : ' unidades')+' · factura '+l[0].e));
-    inp.type = 'text'; inp.maxLength = 60; inp.value = l[0].e; inp.id = 'stock-e-'+gi; inp.dataset.grupo = g; lab.htmlFor = inp.id;
+    inp.type = 'text'; inp.maxLength = 60; inp.value = l[0].e; inp.id = 'stock-e-'+gi; inp.dataset.grupo = g; lab.htmlFor = inp.id; inp.disabled = !!A.lee || !A.pubLeida;
     campo.appendChild(lab); campo.appendChild(inp); d.appendChild(campo);
     l.forEach(function(v){
       var f = el('div','stock-u'), t = el('span',''), q = el('button','lin','Quitar');
       t.appendChild(el('b','',v.d)); t.appendChild(document.createTextNode(' · '+[vehLinea(v), stockInfo[v.i] || ''].filter(Boolean).join(' · ')));
-      q.type = 'button'; q.dataset.quita = v.i; q.setAttribute('aria-label','Quitar '+v.d+' del listado');
+      q.type = 'button'; q.dataset.quita = v.i; q.disabled = !!A.lee || !A.pubLeida; q.setAttribute('aria-label','Quitar '+v.d+' del listado');
       f.appendChild(t); f.appendChild(q); d.appendChild(f);
     });
     c.appendChild(d);
@@ -2491,7 +2517,7 @@ function pintaStock(){
 }
 function cargaStock(archivos){
   var lista = Array.prototype.slice.call(archivos || []), solo60 = $('stock-60').checked;
-  if (!lista.length) return Promise.resolve();
+  if (!lista.length || A.lee || !A.pubLeida) return Promise.resolve();
   $('stock-t').textContent = 'Leyendo '+(lista.length===1 ? 'el archivo' : 'los '+lista.length+' archivos')+'…';
   var uno = function(a){
     return a.arrayBuffer().then(xlLeer).then(function(libro){ var r = stockDeLibro(libro, solo60); r.nombre = a.name; return r; },
@@ -3328,11 +3354,18 @@ function alPdf(){
 /* ---------- Finanzas: publicar, descartar, datos ---------- */
 function publicar(){
   if (!A.editable || A.lee) return;
+  /* Versión 3.11: sin lo publicado a la vista no se publica. El formulario todavía tiene los valores sugeridos y ninguna unidad. */
+  if (!A.pubLeida){ toast('Todavía no se leyó lo publicado. Esperá a ver la tasa vigente y las unidades habilitadas antes de publicar.', true); return; }
   var p = parForm();
   if (!(p.tna>0)){ toast('Cargá la tasa del día antes de publicar.', true); return; }
   /* Versión 3.8: si la cotización va a informar los gastos de prenda aparte, la leyenda del precio no puede decir que están incluidos. */
   var duros = prendaChoques(p).filter(function(x){ return x.duro; });
   if (duros.length){ $('g-prenda').open = true; toast('No se publicó: '+duros[0].t+', y la cotización informaría los gastos de prenda aparte. Abrí «Gastos de inscripción de la prenda», tocá «Corregir los textos» y publicá de nuevo.', true); return; }
+  /* Versión 3.11: una publicación que deja a los vendedores sin listado, cuando hoy tienen uno, pide confirmación. */
+  var vig = parPublicado(), nVig = vig ? vig.stock.length : 0;
+  if (!p.stock.length && nVig && !window.confirm('Vas a publicar SIN unidades habilitadas.\n\nHoy hay '+(nVig===1 ? '1 unidad publicada' : nVig+' unidades publicadas')+'. Si seguís, los vendedores no van a poder emitir cotizaciones hasta que cargues los listados y publiques de nuevo.\n\n¿Publicar igual?')){
+    toast('No se publicó. '+(nVig===1 ? 'La unidad publicada sigue vigente' : 'Las '+nVig+' unidades publicadas siguen vigentes')+'. Para verlas de nuevo en el módulo, tocá «Descartar».'); return;
+  }
   var pub = {}, int = {};
   Object.keys(M.SUG).forEach(function(k){ (CLAVES_INT.indexOf(k)>=0 ? int : pub)[k] = p[k]; });
   pub.pdfVendedor = p.pdfVendedor===true;
@@ -3356,7 +3389,7 @@ function publicar(){
     toast('Tasa del día publicada: '+fPct(p.tna/100)+' TNA.'+(sinStock ? ' Atención: no hay unidades habilitadas, así que los vendedores no pueden emitir. Cargá los listados y publicá de nuevo.' : '')+(avisoFallo ? ' No se pudo avisar a los cotizadores abiertos: mirá el detalle en el módulo.' : ''), avisoFallo || sinStock);
   });
 }
-function descartar(){ if (A.lee) return; tocado = false; A.migra = false; A.migraDoble = false; ponerParamsForm(parPublicado() || sugeridosDesde(A.previa)); cambio(); pintar(); toast('Se descartaron los cambios sin publicar.'); }
+function descartar(){ if (A.lee || !A.pubLeida) return; tocado = false; A.migra = false; A.migraDoble = false; ponerParamsForm(parPublicado() || sugeridosDesde(A.previa)); cambio(); pintar(); toast('Se descartaron los cambios sin publicar.'); }
 function tomaPub(d){ if (d && d.v===3){ A.pub = d; A.previa = null; } else { A.pub = null; A.previa = d || null; } }
 function alLlegarConfig(){
   if (A.editable && !tocado){
@@ -3385,12 +3418,14 @@ function cargarConfigFin(){
     A.modo = 'n8n'; tomaPub(j.config); A.int = j.interno && typeof j.interno==='object' ? j.interno : null;
     A.sync = j.config && j.publicadaPor ? 'Última publicación hecha por '+j.publicadaPor+'.' : '';
     A.usuAviso = j.usuarios && typeof j.usuarios==='object' ? j.usuarios : null;
+    /* Versión 3.11: la primera respuesta de la sesión suelta el módulo, y el formulario toma siempre lo publicado (o los sugeridos, si no hay nada publicado). */
+    if (!A.pubLeida){ tocado = false; A.pubLeida = true; }
     A.listo = true; alLlegarConfig();
   });
 }
 function iniciarDatos(){
   if (MODO_COM){ A.modo = 'n8n'; A.listo = true; A.com = null; $('com-l').textContent = ''; cargarComercial(); return; }
-  A.modo = 'n8n'; A.esFin = true; A.editable = true; A.lee = !!S && S.rol==='financiera'; A.listo = false; A.reg = null; A.usu = null; A.usuAviso = null; A.migra = false; A.migraDoble = false; tocado = false;
+  A.modo = 'n8n'; A.esFin = true; A.editable = true; A.lee = !!S && S.rol==='financiera'; A.listo = false; A.pubLeida = false; A.reg = null; A.usu = null; A.usuAviso = null; A.migra = false; A.migraDoble = false; tocado = false;
   $('usu-form').hidden = true; $('usu-aviso').hidden = true; $('usu').textContent = ''; $('reg').textContent = ''; $('tab').hidden = true; $('tab').textContent = '';
   cargarConfigFin();
   if ($('g-reg').open) cargarRegistro();
@@ -3462,26 +3497,26 @@ function iniciar(){
   });
 
   /* módulo de Finanzas */
-  var alEditar = function(e){ if (A.lee) return; if (e.target && /^p-/.test(e.target.id||'')){ tocado = true; pintar(); } };
+  var alEditar = function(e){ if (A.lee || !A.pubLeida) return; if (e.target && /^p-/.test(e.target.id||'')){ tocado = true; pintar(); } };
   $('finanzas').addEventListener('input', alEditar);
   $('finanzas').addEventListener('change', alEditar);
   $('b-publicar').addEventListener('click', publicar);
   $('b-publicar2').addEventListener('click', publicar);
   $('b-descartar').addEventListener('click', descartar);
-  $('b-reset').addEventListener('click', function(){ if (A.lee) return; var s = norm(SUG), a = parForm(); s.tna = a.tna; s.stock = a.stock; s.cupo = a.cupo; s.dobleFirma = a.dobleFirma; s.pdfVendedor = a.pdfVendedor; s.prenda = a.prenda; s.textos = textosSug(a.prenda); if (a.prenda) s.precioIncluye = INCLUYE_SUG; ponerParamsForm(s); tocado = true; pintar(); toast('Valores sugeridos cargados, sin tocar la tasa ni las unidades habilitadas. Revisalos y publicá.'); });
+  $('b-reset').addEventListener('click', function(){ if (A.lee || !A.pubLeida) return; var s = norm(SUG), a = parForm(); s.tna = a.tna; s.stock = a.stock; s.cupo = a.cupo; s.dobleFirma = a.dobleFirma; s.pdfVendedor = a.pdfVendedor; s.prenda = a.prenda; s.textos = textosSug(a.prenda); if (a.prenda) s.precioIncluye = INCLUYE_SUG; ponerParamsForm(s); tocado = true; pintar(); toast('Valores sugeridos cargados, sin tocar la tasa ni las unidades habilitadas. Revisalos y publicá.'); });
   miles($('p-cupo')); miles($('p-doble'));
   /* unidades habilitadas */
-  $('b-stock-arch').addEventListener('click', function(){ $('stock-arch').click(); });
+  $('b-stock-arch').addEventListener('click', function(){ if (A.lee || !A.pubLeida) return; $('stock-arch').click(); });
   $('stock-arch').addEventListener('change', function(){ var inp = this; cargaStock(inp.files).then(function(){ inp.value = ''; }, function(){ inp.value = ''; toast('No se pudieron leer los archivos. Probá de nuevo.', true); }); });
-  $('b-stock-vaciar').addEventListener('click', function(){ stockForm = []; tocado = true; pintaStock(); pintar(); toast('Se quitaron todas las unidades. Falta publicar; mientras tanto los vendedores siguen viendo el listado publicado.'); });
+  $('b-stock-vaciar').addEventListener('click', function(){ if (A.lee || !A.pubLeida) return; stockForm = []; tocado = true; pintaStock(); pintar(); toast('Se quitaron todas las unidades. Falta publicar; mientras tanto los vendedores siguen viendo el listado publicado.'); });
   $('stock-l').addEventListener('click', function(e){
-    var b = e.target.closest('button[data-quita]'); if (!b) return;
+    var b = e.target.closest('button[data-quita]'); if (!b || A.lee || !A.pubLeida) return;
     var abiertos = Array.prototype.map.call(document.querySelectorAll('#stock-l details'), function(d){ return d.open; });
     stockForm = stockForm.filter(function(v){ return v.i!==b.dataset.quita; }); tocado = true; pintaStock();
     Array.prototype.forEach.call(document.querySelectorAll('#stock-l details'), function(d,i){ d.open = !!abiertos[i]; }); pintar();
   });
   $('stock-l').addEventListener('change', function(e){
-    var t = e.target; if (!t || !t.dataset || t.dataset.grupo===undefined) return;
+    var t = e.target; if (!t || !t.dataset || t.dataset.grupo===undefined || A.lee || !A.pubLeida) return;
     var nom = t.value.replace(/\s+/g,' ').trim().slice(0,60); if (!nom){ pintaStock(); return; }
     stockForm.forEach(function(v){ if (v.g===t.dataset.grupo) v.e = nom; }); tocado = true; pintaStock(); pintar(); toast('Empresa que factura actualizada para ese listado. Falta publicar.');
   });
@@ -3498,7 +3533,7 @@ function iniciar(){
     $('marca-sub').textContent = 'Grupo AGN · Autorización comercial';
     $('ing-pie-t').textContent = 'Tasa Compartida · Grupo AGN · Módulo de la Gerencia Comercial. Solo usuarios de la Gerencia Comercial.';
   }
-  $('b-textos-sug').addEventListener('click', function(){ $('p-textos').value = textosSug($('p-prenda').checked).join('\n'); tocado = true; pintar(); toast('Textos sugeridos cargados. Falta publicarlos.'); });
+  $('b-textos-sug').addEventListener('click', function(){ if (A.lee || !A.pubLeida) return; $('p-textos').value = textosSug($('p-prenda').checked).join('\n'); tocado = true; pintar(); toast('Textos sugeridos cargados. Falta publicarlos.'); });
   $('b-prenda-txt').addEventListener('click', prendaCorrige);
   $('b-fin').addEventListener('click', function(){ $('finanzas').scrollIntoView({block:'start'}); try{ $('p-tna').focus({preventScroll:true}); }catch(e){} });
   $('g-reg').addEventListener('toggle', function(){
